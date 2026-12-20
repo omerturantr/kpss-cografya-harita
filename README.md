@@ -26,7 +26,7 @@ KPSS coğrafyasına hazırlananlar için okul atlası görünümünde bir **dils
 
 Her modülün iki kullanımı var:
 - **Keşfet:** Haritacılık etiketleri açık (sular italik, kara yazıları dik). Bir ile tıklayınca o ildeki ürün, maden, dağ, göl ve UNESCO alanları listelenir. Listeden seçilen öğeye harita kendisi gider.
-- **Sına:** Sorular karışık sırayla gelir. Seri ve doğru sayısı tutulur. Yanlış tıklanan yerin adı haritada gösterilir. 3 yanlıştan sonra harita doğru yere yakınlaşır. Sonda karne çıkar: isabet oranı, en uzun seri, süre ve tekrar listesi. Modül başına en iyi skor tarayıcıda saklanır.
+- **Sına:** Sorular karışık sırayla gelir. Seri ve doğru sayısı tutulur. Yanlış tıklanan yerin adı haritada gösterilir. Doğru bilinen yerler yeşil, cevabı gösterilenler sarı olarak haritada kalır; harita soru soru dolar. Hak sayısı varsayılan olarak sınırsızdır, ayarlardan 1, 2, 3 veya 5 yapılabilir; hak bitince harita doğru yere yakınlaşır. Sonda karne çıkar: isabet oranı, en uzun seri, süre ve tekrar listesi. Modül başına en iyi skor tarayıcıda saklanır.
 
 ## Veri kaynakları
 

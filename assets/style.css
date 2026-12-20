@@ -218,3 +218,23 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* il modlarında sınırlar net kalır, kıyı vurgulu */
 .focus-prov .prov{stroke:#6d6c4c;stroke-width:.8}
 .focus-prov .lake{fill:#a9cbe0;stroke:none}
+
+/* kalıcı işaretler: sarı = cevabı gösterilen */
+.prov.rev2{fill:#f2d58a}
+.prov.revmark{stroke:#c98a12;stroke-width:2.2}
+.sym.rev2 .s{fill:#d99a1e}
+.river.rev2{stroke:#d99a1e;stroke-width:3.4}
+.lake.rev2{fill:#d99a1e}
+.sym.ok .s{fill:var(--ok)}
+
+/* ayarlar */
+.zoom button[aria-expanded=true]{background:var(--ink);color:var(--paper)}
+.settings{position:absolute;right:74px;top:20px;width:280px;background:var(--paper);border:1px solid var(--ink);box-shadow:6px 6px 0 rgba(0,0,0,.28);padding:14px 16px;z-index:10}
+.settings[hidden]{display:none}
+.settings h3{margin:0 0 10px;font:700 22px var(--cond)}
+.settings label{display:flex;flex-direction:column;gap:4px;font:600 15px var(--cond);margin-bottom:12px}
+.settings label.chk{flex-direction:row;align-items:center;gap:8px;font:500 15px var(--sans)}
+.settings label.chk input{width:20px;height:20px;accent-color:var(--red)}
+.settings p{margin:0;font-size:13px;color:var(--ink2)}
+@media (max-width:900px){.settings{right:58px;top:10px;width:min(280px,calc(100vw - 70px))}}
+.regmode .prov.rev2{fill:#f2d58a}

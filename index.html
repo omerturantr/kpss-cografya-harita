@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Spectral:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=8">
+<link rel="stylesheet" href="assets/style.css?v=9">
 </head>
 <body>
 <main id="stage">
@@ -41,6 +41,17 @@
     <button id="zreset" aria-label="Haritayı ortala">
       <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2l3 8h-6z" fill="currentColor"/><path d="M12 22l-3-8h6z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
     </button>
+    <button id="zset" aria-label="Ayarlar" aria-expanded="false" aria-controls="settings">
+      <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zm8.4 4.6.1-1.1-.1-1.1 2-1.6-2-3.4-2.4 1a8 8 0 0 0-1.9-1.1L15.8 2h-3.9l-.4 2.6a8 8 0 0 0-1.9 1.1l-2.4-1-2 3.4 2 1.6-.1 1.1.1 1.1-2 1.6 2 3.4 2.4-1a8 8 0 0 0 1.9 1.1l.4 2.6h3.9l.4-2.6a8 8 0 0 0 1.9-1.1l2.4 1 2-3.4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+    </button>
+  </div>
+  <div class="settings" id="settings" hidden>
+    <h3>Ayarlar</h3>
+    <label>Her soru için hak
+      <select id="sTries" class="sel"><option value="0">Sınırsız</option><option value="1">1 hak</option><option value="2">2 hak</option><option value="3">3 hak</option><option value="5">5 hak</option></select>
+    </label>
+    <label class="chk"><input type="checkbox" id="sKeep"> Bildiğim yerler haritada kalsın</label>
+    <p>Yeşil: doğru bildiklerin. Sarı: cevabı gösterilenler. Ayarlar bu tarayıcıda saklanır.</p>
   </div>
 
   <section class="hud" id="hud" aria-live="polite"></section>
@@ -51,10 +62,10 @@
 <div class="karne" id="karne" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" integrity="sha512-vc58qvvBdrDR4etbxMdlTt4GBQk1qjvyORR2nrsPsFPyrs+/u5c3+1Ct6upOgdZoIl7eq6k3a1UPDSNAQi/32A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-<script src="data/base.js?v=8"></script>
-<script src="data/geo.js?v=8"></script>
-<script src="data/content.js?v=8"></script>
-<script src="data/kitap.js?v=8"></script>
-<script src="assets/app.js?v=8"></script>
+<script src="data/base.js?v=9"></script>
+<script src="data/geo.js?v=9"></script>
+<script src="data/content.js?v=9"></script>
+<script src="data/kitap.js?v=9"></script>
+<script src="assets/app.js?v=9"></script>
 </body>
 </html>

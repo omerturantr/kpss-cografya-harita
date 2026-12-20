@@ -76,6 +76,7 @@ const store = {
   get(k){ try { return JSON.parse(localStorage.getItem("dh-" + k)); } catch(e){ return null; } },
   set(k, v){ try { localStorage.setItem("dh-" + k, JSON.stringify(v)); } catch(e){} }
 };
+const settings = Object.assign({tries: 0, keep: true}, store.get("settings") || {});
 const provFeat = Object.fromEntries(GEO.provinces.map(f => [f.properties.name, f]));
 function provOf(lon, lat){ const f = GEO.provinces.find(p => d3.geoContains(p, [lon, lat])); return f ? f.properties.name : null; }
 
@@ -172,6 +173,17 @@ const regionBounds = () => path.bounds({type:"FeatureCollection", features: REGI
 $("zin").onclick = () => svg.transition().call(zoom.scaleBy, 1.6);
 $("zout").onclick = () => svg.transition().call(zoom.scaleBy, 1 / 1.6);
 $("zreset").onclick = home;
+{
+  const panel = $("settings"), sTries = $("sTries"), sKeep = $("sKeep");
+  sTries.value = String(settings.tries); sKeep.checked = settings.keep;
+  const save = () => store.set("settings", settings);
+  $("zset").onclick = e => { e.stopPropagation(); panel.hidden = !panel.hidden; $("zset").setAttribute("aria-expanded", !panel.hidden); };
+  panel.onclick = e => e.stopPropagation();
+  addEventListener("click", () => { panel.hidden = true; $("zset").setAttribute("aria-expanded", false); });
+  sTries.onchange = () => { settings.tries = +sTries.value; save(); toast(settings.tries ? `Her soru için ${settings.tries} hak` : "Hak sayısı sınırsız"); };
+  sKeep.onchange = () => { settings.keep = sKeep.checked; save();
+    if (mode === "test" && S.cur) { clearMarks(); if (mod === "bolge" && !S.locked) L.prov.selectAll("path").filter(d => d.properties.name === S.cur.name).classed("hl", true); } };
+}
 
 /* ---------- ipucu, toast ---------- */
 const tipEl = $("tip");
@@ -191,6 +203,8 @@ function ping(x, y){
 
 /* ---------- durum ---------- */
 let mod = "il", mode = "test", S = {}, region = null;
+const outOfTries = () => settings.tries > 0 && S.tries >= settings.tries;
+const triesMsg = () => settings.tries > 0 ? `${settings.tries - S.tries} hakkın kaldı.` : "Tekrar dene.";
 function items(){
   if (mod === "il" && region) return REGIONS[region].map(name => ({name}));
   if (mod === "il" || mod === "bolge") return GEO.provinces.map(f => ({name: f.properties.name}));
@@ -224,7 +238,7 @@ $("mTest").onclick = () => { mode = "test"; setup(); };
 
 function setup(){
   untip(); $("karne").hidden = true;
-  S = {items: items(), named: new Set(), score: 0, miss: 0, done: 0, streak: 0, bestStreak: 0, misses: {}, t0: Date.now()};
+  S = {items: items(), named: new Set(), solved: new Map(), score: 0, miss: 0, done: 0, streak: 0, bestStreak: 0, misses: {}, t0: Date.now()};
   renderLegend();
   const pickProv = ["il","bolge"].includes(mod) || isSet(mod) || mode === "study";
   L.prov.classed("pick", pickProv);
@@ -239,6 +253,7 @@ function setup(){
   L.prov.selectAll("path").classed("dim", d => !inReg(d)).style("pointer-events", d => inReg(d) ? null : "none");
   L.riv.selectAll(".rhit").style("pointer-events", mod === "akarsu" ? "stroke" : "none");
   L.water.classed("on-l", mod === "gol"); L.water.selectAll("path").style("pointer-events", mod === "gol" ? "all" : "none");
+  L.plbl.selectAll("text").style("display", null);
   L.plbl.style("display", (mode === "study" && (["il","bolge"].includes(mod) || isSet(mod))) ? null : "none");
   drawSymbols(); L.lbl.selectAll("*").remove(); L.fx.selectAll("*").remove();
   if (mode === "study") study(); else { S.queue = shuffle(S.items); next(); }
@@ -282,11 +297,45 @@ function next(){
   hud();
 }
 function clearMarks(){
-  L.prov.selectAll("path").classed("found", false).classed("hl", false).classed("miss", false).classed("rev", false);
+  L.prov.selectAll("path").classed("found", false).classed("hl", false).classed("miss", false).classed("rev", false).classed("rev2", false);
   L.sym.selectAll("g.sym").each(function(d){ this.setAttribute("class", "sym" + (d.poly ? " ghost" : "")); });
-  L.water.selectAll("path").classed("ok", false).classed("miss", false).classed("rev", false);
-  L.riv.selectAll(".river").classed("ok", false).classed("miss", false).classed("rev", false);
+  L.water.selectAll("path").classed("ok", false).classed("miss", false).classed("rev", false).classed("rev2", false);
+  L.riv.selectAll(".river").classed("ok", false).classed("miss", false).classed("rev", false).classed("rev2", false);
   L.lbl.selectAll("*").remove();
+  applySolved();
+}
+// Doğru bilinen (yeşil) ve cevabı gösterilen (sarı) yerler sorudan soruya haritada kalır.
+function applySolved(){
+  if (mode !== "test" || !S.solved) return;
+  const keep = settings.keep && !isSet(mod);
+  const st = n => keep ? S.solved.get(n) : undefined;
+  if (mod === "bolge") L.prov.selectAll("path").style("fill", d => st(d.properties.name) ? REG_FILL[provRegion[d.properties.name]] : null).classed("revmark", d => st(d.properties.name) === "rev");
+  if (mod === "il") {
+    L.prov.selectAll("path").each(function(d){ const v = st(d.properties.name); if (v) this.classList.add(v === "ok" ? "found" : "rev2"); else this.classList.remove("rev2"); });
+  }
+  if (mod === "il" || mod === "bolge") {
+    L.plbl.style("display", keep && S.solved.size ? null : "none");
+    L.plbl.selectAll("text").style("display", d => st(d.properties.name) ? null : "none");
+  }
+  if (!keep) return;
+  S.solved.forEach((v, n) => {
+    const cls = v === "ok" ? "ok" : "rev2";
+    if (POINTSETS[mod] || mod === "gol") {
+      L.sym.selectAll("g.sym").filter(d => d.name === n).each(function(d){ this.setAttribute("class", "sym " + cls + (d.poly ? " ghost" : "")); });
+      L.water.selectAll("path").filter(d => d.properties.name === n).classed(cls, true);
+      const it = S.items.find(i => i.name === n); if (it) label(n, ...proj([it.lon, it.lat]), mod === "gol");
+    }
+    if (mod === "akarsu") {
+      const g = L.riv.selectAll("g").filter(d => d.properties.name === n); g.select(".river").classed(cls, true);
+      const r = GEO.rivers.find(x => x.properties.name === n); if (r) { const [x, y] = riverLabelPos(r); label(n, x, y, true); }
+    }
+  });
+}
+function riverLabelPos(r){
+  const c = path.centroid(r); let best, bd = 1e12;
+  const cs = r.geometry.type === "LineString" ? r.geometry.coordinates : r.geometry.coordinates.flat();
+  cs.forEach(p => { const q = proj(p), dd = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2; if (dd < bd) { bd = dd; best = q; } });
+  return [best[0], best[1] + 16];
 }
 function hud(fb = "", cls = ""){
   const c = S.cur, total = S.items.length, pct = 100 * S.done / total;
@@ -312,6 +361,7 @@ function addMiss(n){ S.misses[n] = (S.misses[n] || 0) + 1; }
 function correct(msg, x, y){
   if (S.tries === 0) { S.score++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); } else S.streak = 0;
   S.done++; S.named.add(S.cur.name); S.locked = true;
+  if (!isSet(mod)) S.solved.set(S.cur.name, "ok");
   if (x != null) ping(x, y);
   hud(`Doğru. ${msg}`, "ok");
   const st = S; setTimeout(() => { if (S === st && mode === "test") next(); }, isSet(mod) ? 1700 : 1000);
@@ -319,11 +369,12 @@ function correct(msg, x, y){
 function wrong(e, clicked, extra = ""){
   S.tries++; S.miss++; S.streak = 0; addMiss(S.cur.name);
   if (clicked && e) flash(e, clicked);
-  if (S.tries >= 3) return reveal();
-  hud(`Bu <em>${esc(clicked || "")}</em>. ${extra}${3 - S.tries} hakkın kaldı.`, "miss");
+  if (outOfTries()) return reveal();
+  hud(`Bu <em>${esc(clicked || "")}</em>. ${extra}${triesMsg()}`, "miss");
 }
 function reveal(){
   const c = S.cur; S.named.add(c.name); S.revealed = true; S.locked = true; S.streak = 0;
+  if (!isSet(mod)) S.solved.set(c.name, "rev");
   if (S.tries === 0) addMiss(c.name);
   if (mod === "il") L.prov.selectAll("path").filter(d => d.properties.name === c.name).classed("rev", true);
   if (isSet(mod)) L.prov.selectAll("path").filter(d => c.provs.includes(d.properties.name) && !S.found.has(d.properties.name)).classed("rev", true);
@@ -349,7 +400,8 @@ function onProv(name, e){
   const [x, y] = path.centroid(provFeat[name]);
   if (mod === "il") {
     if (name === S.cur.name) { sel.classed("found", true); correct(`${plate(name)} ${name}, ${provRegion[name]} Bölgesi.`, x, y); }
-    else { sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800); wrong(e, name); }
+    else { if (S.solved.has(name) && settings.keep) { flash(e, name + " (zaten bulundu)"); S.tries++; S.miss++; S.streak = 0; addMiss(S.cur.name); if (outOfTries()) return reveal(); return hud(`Bu <em>${esc(name)}</em>. ${triesMsg()}`, "miss"); }
+      sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800); wrong(e, name); }
   } else if (isSet(mod)) {
     const c = S.cur;
     if (c.provs.includes(name)) {
@@ -360,8 +412,8 @@ function onProv(name, e){
     } else {
       sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800);
       S.tries++; S.miss++; S.streak = 0; addMiss(c.name); flash(e, name);
-      if (c.provs.length === 1 && S.tries >= 3) return reveal();
-      hud(`${esc(name)} bu listede yok.`, "miss");
+      if (outOfTries()) return reveal();
+      hud(`${esc(name)} bu listede yok. ${triesMsg()}`, "miss");
     }
   }
 }
@@ -373,7 +425,7 @@ function onRegion(r, btn){
   } else {
     S.wrongRegs = S.wrongRegs || new Set(); S.wrongRegs.add(r);
     S.tries++; S.miss++; S.streak = 0; addMiss(c.name);
-    if (S.tries >= 2) { S.wrongRegs = null; reveal(); } else hud(`${r} değil.`, "miss");
+    if (outOfTries()) { S.wrongRegs = null; reveal(); } else hud(`${r} değil. ${triesMsg()}`, "miss");
   }
 }
 function onPick(name, e){
@@ -389,6 +441,11 @@ function onPick(name, e){
     L.sym.selectAll("g.sym").filter(d => d.name === name).each(function(d){ this.setAttribute("class", "sym" + (d.poly ? " ghost" : "")); });
     L.water.selectAll("path").filter(d => d.properties.name === name).classed("miss", false);
     L.riv.selectAll("g").filter(d => d.properties.name === name).select(".river").classed("miss", false);
+    const v = settings.keep && S.solved.get(name);
+    if (v) { const cls = v === "ok" ? "ok" : "rev2";
+      L.sym.selectAll("g.sym").filter(d => d.name === name).each(function(d){ this.setAttribute("class", "sym " + cls + (d.poly ? " ghost" : "")); });
+      L.water.selectAll("path").filter(d => d.properties.name === name).classed(cls, true);
+      L.riv.selectAll("g").filter(d => d.properties.name === name).select(".river").classed(cls, true); }
   };
   if (name === c.name) {
     mark("ok");
