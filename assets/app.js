@@ -137,7 +137,7 @@ const zoom = d3.zoom().scaleExtent([0.8, 16]).on("zoom", e => {
 });
 svg.call(zoom).on("dblclick.zoom", null);
 function rescale(){
-  const s = 1 / K, s2 = 1 / Math.pow(K, .8);
+  const s = 1 / K, s2 = 1.35 / Math.pow(K, .8);
   L.sym.selectAll(".sym .inner").attr("transform", `scale(${s2})`);
   L.lbl.selectAll("text").attr("font-size", 12 * s).attr("stroke-width", 3 * s);
   L.lbl.selectAll("text.w").attr("font-size", 13 * s);
@@ -230,8 +230,10 @@ function setup(){
   L.prov.classed("pick", pickProv);
   L.prov.selectAll("path").attr("class","prov").style("fill", null);
   const provMode = ["il","bolge","sinir"].includes(mod) || isSet(mod);
-  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : ["dag","ova","plato"].includes(mod) ? .4 : .75).style("display", provMode ? "none" : null);
-  L.water.style("opacity", provMode ? .6 : null);
+  const focus = provMode ? "prov" : mod === "akarsu" ? "riv" : mod === "gol" ? "lake" : "pt";
+  $("stage").className = "focus-" + focus;
+  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", null).style("display", mod === "akarsu" ? null : "none");
+  L.water.style("opacity", null);
   const inReg = d => !(mod === "il" && region) || REGIONS[region].includes(d.properties.name);
   L.prov.classed("regmode", mod === "il" && !!region);
   L.prov.selectAll("path").classed("dim", d => !inReg(d)).style("pointer-events", d => inReg(d) ? null : "none");

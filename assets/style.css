@@ -194,3 +194,27 @@ button{font:inherit;color:inherit;cursor:pointer}
 /* dağ tipi anahtarı */
 .dagkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font:600 15px var(--cond);color:var(--ink2)}
 .dagkey span{display:flex;align-items:center;gap:6px}
+
+/* ---------- odak düzeni: aranan katman öne, arka plan sakin ---------- */
+.d0{fill:#123e5c}.d1{fill:#15466a}.d2{fill:#194f74}
+.grat{display:none}
+.nb{fill:#e3e0d3;stroke:#cdc8b5;stroke-width:.4}
+.nb-lbl{fill:#aaa48d}
+.sea-lbl{fill:#7fa6c0;opacity:.75}
+/* nokta modlarında (dağ, ova, plato, UNESCO, sınır kapısı) il sınırları neredeyse görünmez */
+.focus-pt .prov,.focus-riv .prov,.focus-lake .prov{fill:#eef0de;stroke:#d3d5b8;stroke-width:.45}
+.focus-pt .coast,.focus-riv .coast,.focus-lake .coast{stroke:#7b7a63;stroke-width:.9}
+.focus-pt .lake,.focus-riv .lake{fill:#9cc3da;stroke:none}
+/* işaretler: daha büyük, beyaz kontur ve gölgeyle */
+.sym .s{stroke-width:1.8;filter:drop-shadow(0 1px 1.6px rgba(0,0,0,.45))}
+.sym:hover .s{fill:var(--ink)}
+.lbl{font-size:13px;stroke-width:3.5px}
+/* akarsu modu: nehirler koyu ve kalın */
+.focus-riv .river{stroke:#1f6fa6;stroke-width:2.8}
+.focus-riv .river.hov{stroke:var(--red)}
+/* göl modu: göller koyu mavi, kenarlı */
+.focus-lake .lake{fill:#2f7fb3;stroke:#164e75;stroke-width:.8}
+.focus-lake .lake:hover{fill:var(--red)}
+/* il modlarında sınırlar net kalır, kıyı vurgulu */
+.focus-prov .prov{stroke:#6d6c4c;stroke-width:.8}
+.focus-prov .lake{fill:#a9cbe0;stroke:none}
