@@ -11,7 +11,7 @@ KPSS coğrafyasına hazırlananlar için okul atlası görünümünde bir **dils
 | İller ve bölgeler | İller | 81 il, plaka ve bölge |
 | | Bölgeler | Vurgulanan il hangi coğrafi bölgede? |
 | | İl grupları | GAP, DAP, DOKAP, YHGP, KOP, ZBK, 30 büyükşehir, sınır ve kıyı illeri |
-| | Sınır kapıları | 21 kapı: kapı hangi ilde, hangi ülkeye açılıyor |
+| | Sınır kapıları | 27 kara ve demiryolu kapısı, kara sınırı üzerindeki gerçek konumunda kapı simgesiyle; il ve komşu ülke bilgisiyle |
 | Ekonomik coğrafya | Tarım ürünleri | 26 ürünün başlıca üretim illeri |
 | | Üretimde 1. il | 50 ürün için Türkiye'de en çok üreten il |
 | | Hayvancılık | Koyun, kıl keçisi, tiftik keçisi, sığır, manda, kümes, ipek böceği, arıcılık: 2023 ilk 4 il |

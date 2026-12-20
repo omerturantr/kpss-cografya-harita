@@ -87,17 +87,36 @@ const GROUPS = [
   {name:"Irak'a sınırı olan iller", provs:["Şırnak","Hakkari"], note:"Habur (Şırnak), Üzümlü (Hakkari)."}
 ];
 
-// Sınır kapıları: kapı → il
+// Sınır kapıları: [ad, enlem, boylam, bilgi]. Konumlar kara sınırı çizgisi üzerine oturtuldu.
 const GATES = [
-  ["Kapıkule","Edirne","Bulgaristan (karayolu ve demiryolu)"],["Dereköy","Kırklareli","Bulgaristan"],
-  ["İpsala","Edirne","Yunanistan"],["Uzunköprü","Edirne","Yunanistan (demiryolu)"],
-  ["Sarp","Artvin","Gürcistan"],["Türkgözü","Ardahan","Gürcistan"],["Aktaş","Ardahan","Gürcistan"],
-  ["Akyaka","Kars","Ermenistan (demiryolu, kapalı)"],["Alican","Iğdır","Ermenistan (kapalı)"],
-  ["Dilucu (Umut)","Iğdır","Nahçıvan"],["Gürbulak","Ağrı","İran"],["Kapıköy","Van","İran (karayolu ve demiryolu)"],
-  ["Esendere","Hakkari","İran"],["Üzümlü","Hakkari","Irak"],["Habur","Şırnak","Irak"],
-  ["Nusaybin","Mardin","Suriye"],["Karkamış","Gaziantep","Suriye"],["Öncüpınar","Kilis","Suriye"],
-  ["Çobanbey","Kilis","Suriye (demiryolu)"],["Cilvegözü","Hatay","Suriye"],["Yayladağı","Hatay","Suriye"]
-].map(([name, p, c]) => ({name: name + " sınır kapısı", provs:[p], note:`${p} · ${c}`}));
+  ["Kapıkule",41.715,26.368,"Edirne ↔ Bulgaristan · Türkiye'nin en işlek sınır kapısı; karayolu ve demiryolu"],
+  ["Hamzabeyli",41.933,26.575,"Edirne ↔ Bulgaristan"],
+  ["Dereköy",41.99,27.416,"Kırklareli ↔ Bulgaristan"],
+  ["Pazarkule",41.657,26.508,"Edirne ↔ Yunanistan"],
+  ["İpsala",40.946,26.325,"Edirne ↔ Yunanistan"],
+  ["Uzunköprü (demiryolu)",41.356,26.637,"Edirne ↔ Yunanistan · Demiryolu sınır kapısı"],
+  ["Sarp",41.522,41.546,"Artvin ↔ Gürcistan"],
+  ["Türkgözü",41.584,42.763,"Ardahan ↔ Gürcistan"],
+  ["Aktaş",41.226,43.209,"Ardahan ↔ Gürcistan"],
+  ["Akyaka (Doğukapı)",40.789,43.724,"Kars ↔ Ermenistan · Kapalı"],
+  ["Alican",40.042,44.201,"Iğdır ↔ Ermenistan · Kapalı"],
+  ["Dilucu",39.674,44.762,"Iğdır ↔ Nahçıvan (Azerbaycan) · Nahçıvan'a açılan tek kapı"],
+  ["Gürbulak",39.396,44.381,"Ağrı ↔ İran"],
+  ["Kapıköy",38.42,44.317,"Van ↔ İran · Karayolu ve demiryolu"],
+  ["Esendere",37.74,44.549,"Hakkari ↔ İran"],
+  ["Derecik",37.138,44.572,"Hakkari ↔ Irak"],
+  ["Üzümlü",37.233,43.657,"Hakkari ↔ Irak"],
+  ["Habur",37.134,42.354,"Şırnak ↔ Irak"],
+  ["Nusaybin",37.064,41.219,"Mardin ↔ Suriye"],
+  ["Ceylanpınar",36.837,40.051,"Şanlıurfa ↔ Suriye"],
+  ["Akçakale",36.704,38.95,"Şanlıurfa ↔ Suriye"],
+  ["Mürşitpınar",36.891,38.415,"Şanlıurfa ↔ Suriye"],
+  ["Karkamış",36.824,38.006,"Gaziantep ↔ Suriye"],
+  ["Çobanbey",36.658,37.229,"Kilis ↔ Suriye · Karayolu ve demiryolu"],
+  ["Öncüpınar",36.635,37.071,"Kilis ↔ Suriye"],
+  ["Cilvegözü",36.231,36.656,"Hatay ↔ Suriye"],
+  ["Yayladağı",35.875,36.056,"Hatay ↔ Suriye"]
+];
 
 // Platolar (merkez noktaları)
 const PLATEAUS = [

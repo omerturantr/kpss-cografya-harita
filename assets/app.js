@@ -7,7 +7,8 @@ const SYM = {
   ova: "M-5.5,0a5.5,5.5 0 1,0 11,0a5.5,5.5 0 1,0 -11,0",
   unesco: "M-5,-5H5V5H-5Z",
   gol: "M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0",
-  plato: "M-7.5,-3.5H7.5V3.5H-7.5Z"
+  plato: "M-7.5,-3.5H7.5V3.5H-7.5Z",
+  sinir: "M-7.5,7V-8H-3.5V7ZM3.5,7V-8H7.5V7ZM-3.5,-6H3.5V-2H-3.5Z"
 };
 const KEY = {
   il: '<rect x="3" y="5" width="22" height="16" fill="#e6e9cf" stroke="#2b2a1f"/><path d="M14 5v16M3 13h11" stroke="#8a8b62"/>',
@@ -23,7 +24,7 @@ const KEY = {
   hayvan: '<ellipse cx="13" cy="15" rx="8" ry="5.5" fill="#fff" stroke="#2b2a1f"/><circle cx="21" cy="11" r="3" fill="#fff" stroke="#2b2a1f"/><path d="M9 20v3M17 20v3" stroke="#2b2a1f"/>',
   enerji: '<path d="M16 3L7 16h6l-2 9 9-13h-6z" fill="#e3b341" stroke="#2b2a1f"/>',
   plato: '<rect x="5" y="10" width="18" height="8" fill="#c42b23" stroke="#fff"/>',
-  sinir: '<path d="M5 24V8M23 24V8M5 11h18" fill="none" stroke="#2b2a1f" stroke-width="2.4"/>',
+  sinir: '<path d="M6 24V7h4v17zM18 24V7h4v17zM10 9h8v4h-8z" fill="#c42b23" stroke="#fff"/>',
   grup: '<rect x="3" y="5" width="10" height="9" fill="#e39b8f" stroke="#2b2a1f"/><rect x="13" y="5" width="12" height="9" fill="#9cb7d6" stroke="#2b2a1f"/><rect x="3" y="14" width="22" height="9" fill="#e3cf82" stroke="#2b2a1f"/>'
 };
 const MODS = [
@@ -31,7 +32,7 @@ const MODS = [
   {id:"il", t:"İller", n:"81 il, plaka ve bölge"},
   {id:"bolge", t:"Bölgeler", n:"7 coğrafi bölge"},
   {id:"grup", t:"İl grupları", n:"GAP, DAP, KOP, büyükşehir, sınır illeri"},
-  {id:"sinir", t:"Sınır kapıları", n:"kapı → il"},
+  {id:"sinir", t:"Sınır kapıları", n:"27 kapı, il ve komşu ülke"},
   {g:"Ekonomik coğrafya"},
   {id:"urun", t:"Tarım ürünleri", n:"26 ürün, başlıca iller"},
   {id:"birinci", t:"Üretimde 1. il", n:"50 ürün, en çok üreten il"},
@@ -48,13 +49,13 @@ const MODS = [
   {id:"unesco", t:"UNESCO mirası", n:"Dünya Mirası alanları"}
 ];
 const REG_FILL = {"Marmara":"#9cb7d6","Ege":"#a9cfa4","Akdeniz":"#efb98a","İç Anadolu":"#e3cf82","Karadeniz":"#7fb8a6","Doğu Anadolu":"#c3a6cf","Güneydoğu Anadolu":"#e39b8f"};
-const POINTSETS = {dag:MOUNTAINS, ova:PLAINS, plato:PLATEAUS, unesco:HERITAGE};
-const SETS = {urun:PRODUCTS, birinci:FIRSTS, hayvan:LIVESTOCK, maden:MINERALS, enerji:ENERGY, grup:GROUPS, sinir:GATES};
+const POINTSETS = {dag:MOUNTAINS, ova:PLAINS, plato:PLATEAUS, unesco:HERITAGE, sinir:GATES};
+const SETS = {urun:PRODUCTS, birinci:FIRSTS, hayvan:LIVESTOCK, maden:MINERALS, enerji:ENERGY, grup:GROUPS};
 const isSet = m => !!SETS[m];
 const ASK = {
   il:["Haritada bul","ilini tıkla"], bolge:["Sarı ilin bölgesi","hangisi?"], urun:["Başlıca üretim illerini işaretle",""], birinci:["Türkiye'de en çok üreten ili bul",""],
   hayvan:["İlk 4 ili işaretle",""], maden:["Yataklarının bulunduğu illeri işaretle",""],
-  enerji:["Bulunduğu illeri işaretle",""], grup:["Bu gruptaki illeri işaretle",""], sinir:["Bu kapı hangi ilde?",""],
+  enerji:["Bulunduğu illeri işaretle",""], grup:["Bu gruptaki illeri işaretle",""], sinir:["Haritada bul","sınır kapısını tıkla"],
   plato:["Haritada bul","işaretini tıkla"], dag:["Haritada bul","zirvesini tıkla"], gol:["Haritada bul","gölünü tıkla"],
   akarsu:["Haritada bul","hattını tıkla"], ova:["Haritada bul","işaretini tıkla"], unesco:["Haritada bul","işaretini tıkla"]
 };
@@ -157,8 +158,10 @@ function flyTo(b, maxK = 7, fill = 0.55){
 }
 function home(){
   if (mod === "il" && region) return flyTo(regionBounds(), 6, .9);
+  if (mod === "sinir") return flyTo(gateBounds(), 4, .95);
   svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
 }
+const gateBounds = () => { const ps = GATES.map(g => proj([g[2], g[1]])); return [[d3.min(ps, p => p[0]), d3.min(ps, p => p[1])], [d3.max(ps, p => p[0]), d3.max(ps, p => p[1])]]; };
 const regionBounds = () => path.bounds({type:"FeatureCollection", features: REGIONS[region].map(p => provFeat[p])});
 $("zin").onclick = () => svg.transition().call(zoom.scaleBy, 1.6);
 $("zout").onclick = () => svg.transition().call(zoom.scaleBy, 1 / 1.6);
@@ -219,7 +222,7 @@ function setup(){
   const pickProv = ["il","bolge"].includes(mod) || isSet(mod) || mode === "study";
   L.prov.classed("pick", pickProv);
   L.prov.selectAll("path").attr("class","prov").style("fill", null);
-  const provMode = ["il","bolge"].includes(mod) || isSet(mod);
+  const provMode = ["il","bolge","sinir"].includes(mod) || isSet(mod);
   L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : .75).style("display", provMode ? "none" : null);
   L.water.style("opacity", provMode ? .6 : null);
   const inReg = d => !(mod === "il" && region) || REGIONS[region].includes(d.properties.name);
@@ -232,6 +235,7 @@ function setup(){
   if (mode === "study") study(); else { S.queue = shuffle(S.items); next(); }
   S.zoomed = false; svg.call(zoom.transform, d3.zoomIdentity);
   if (mod === "il" && region) flyTo(regionBounds(), 6, .9);
+  if (mod === "sinir") flyTo(gateBounds(), 4, .95);
 }
 function regionPicker(){
   if (mod !== "il") return "";
@@ -317,7 +321,7 @@ function reveal(){
   if (POINTSETS[mod] || mod === "gol") {
     L.sym.selectAll("g.sym").filter(d => d.name === c.name).each(function(d){ this.setAttribute("class", "sym rev" + (d.poly ? " ghost" : "")); });
     L.water.selectAll("path").filter(d => d.properties.name === c.name).classed("rev", true);
-    const [x, y] = proj([c.lon, c.lat]); ping(x, y); label(c.name, x, y, mod === "gol");
+    const [x, y] = proj([c.lon, c.lat]); ping(x, y); label(mod === "sinir" ? `${c.name} · ${c.info.split(" · ")[0]}` : c.name, x, y, mod === "gol");
   }
   if (mod === "akarsu") L.riv.selectAll("g").filter(d => d.properties.name === c.name).select(".river").classed("rev", true);
   if (mod !== "bolge") { flyTo(itemBounds(c), mod === "il" ? 3.5 : 5); S.zoomed = true; }
@@ -380,7 +384,7 @@ function onPick(name, e){
   if (name === c.name) {
     mark("ok");
     const [x, y] = d3.pointer(e, root.node());
-    if (mod !== "akarsu") label(name, ...(c.lon != null ? proj([c.lon, c.lat]) : [x, y]), mod === "gol");
+    if (mod !== "akarsu") label(mod === "sinir" ? `${name} · ${c.info.split(" · ")[0]}` : name, ...(c.lon != null ? proj([c.lon, c.lat]) : [x, y]), mod === "gol");
     correct(c.info ? esc(c.info) : "", x, y);
   } else { mark("miss"); setTimeout(unmark, 900); wrong(e, name); }
 }
@@ -433,8 +437,8 @@ function crossRef(prov){
   LIVESTOCK.forEach(p => { const i = p.provs.indexOf(prov); if (i >= 0) tags.push(`${p.name} (${i + 1}.)`); });
   [...MINERALS, ...ENERGY].filter(p => p.provs.includes(prov)).forEach(p => tags.push(p.name));
   GROUPS.filter(p => p.provs.includes(prov) && /^[A-ZÇ]{2,} /.test(p.name)).forEach(p => tags.push(p.name.split(" ")[0]));
-  GATES.filter(p => p.provs[0] === prov).forEach(p => tags.push(p.name));
   [MOUNTAINS, PLAINS, PLATEAUS, HERITAGE, EXTRA_LAKES].forEach(arr => arr.forEach(p => { if (d3.geoContains(f, [p[2], p[1]])) tags.push(p[0]); }));
+  GATES.filter(p => p[3].startsWith(prov + " ")).forEach(p => tags.push(p[0] + " sınır kapısı"));
   GEO.lakes.forEach(l => { if (d3.geoContains(f, [l.properties.cx, l.properties.cy])) tags.push(l.properties.name); });
   return tags;
 }
