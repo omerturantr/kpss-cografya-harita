@@ -71,7 +71,7 @@ function drawBase(){
   L.sea.selectAll("*").remove();
   L.sea.append("rect").attr("class","d0").attr("x",-W*3).attr("y",-H*3).attr("width",W*7).attr("height",H*7);
   L.sea.selectAll("path.dd").data(BASE.depth).join("path").attr("class",(d,i)=>"dd d"+(i+1)).attr("d",path);
-  L.grat.selectAll("path").data([d3.geoGraticule().step([2,2]).extent([[20,30],[52,48]])()]).join("path").attr("class","grat").attr("d",path);
+  L.grat.selectAll("path").data([d3.geoGraticule().step([2,2]).extent([[8,22],[64,54]])()]).join("path").attr("class","grat").attr("d",path);
   L.nb.selectAll("path").data(BASE.neighbors).join("path").attr("class","nb").attr("d",path);
   L.nblbl.selectAll("text").data(BASE.neighbors.filter(d => d.properties.neighbor || d.properties.name === "Kıbrıs")).join("text")
     .attr("class","nb-lbl").attr("text-anchor","middle").text(d => d.properties.name)
