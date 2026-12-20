@@ -172,3 +172,10 @@ button{font:inherit;color:inherit;cursor:pointer}
   .regs button{font-size:14px;padding:6px 8px;min-height:38px}
   .k-miss ul{columns:1}
 }
+
+/* lejant grup başlıkları */
+.legend li.grp{font:600 13px var(--sans);color:var(--ink2);padding:10px 18px 2px;border-top:1px solid var(--rule)}
+.legend li.grp:first-child{border-top:0;padding-top:0}
+.legend li button{padding:5px 18px}
+.legend .t{font-size:17px}
+@media (max-width:900px){.legend li.grp{display:none}}

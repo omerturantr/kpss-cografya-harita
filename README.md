@@ -6,17 +6,23 @@ KPSS coğrafyasına hazırlananlar için okul atlası görünümünde bir **dils
 
 ## Modüller
 
-| Modül | İçerik |
-|---|---|
-| İller | 81 il, plaka ve bölge bilgisiyle |
-| Bölgeler | Vurgulanan il hangi coğrafi bölgede? |
-| Tarım ve hayvancılık | 26 ürün ve faaliyet (fındık, çay, incir, zeytin, pamuk, haşhaş, ayçiçeği…). Başlıca üretim illerinin hepsini bulman gerekir. |
-| Maden ve enerji | Taş kömürü, linyit, bor, krom, bakır, demir, petrol, boksit, jeotermal ve nükleer |
-| Dağlar | Volkanik, kıvrım ve kırık dağlar, yükseklikleriyle |
-| Göller ve barajlar | Gerçek göl sınırları ve oluşum tipleri (tektonik, volkanik set, kıyı seti…) |
-| Akarsular | 26 akarsuyun gerçek hattı, döküldüğü yer ve kolları |
-| Ovalar | Delta, graben ve tektonik ovalar |
-| UNESCO mirası | Türkiye'deki Dünya Mirası alanları |
+| Grup | Modül | İçerik |
+|---|---|---|
+| İller ve bölgeler | İller | 81 il, plaka ve bölge |
+| | Bölgeler | Vurgulanan il hangi coğrafi bölgede? |
+| | İl grupları | GAP, DAP, DOKAP, YHGP, KOP, ZBK, 30 büyükşehir, sınır ve kıyı illeri |
+| | Sınır kapıları | 21 kapı: kapı hangi ilde, hangi ülkeye açılıyor |
+| Ekonomik coğrafya | Tarım ürünleri | 26 ürünün başlıca üretim illeri |
+| | Üretimde 1. il | 50 ürün için Türkiye'de en çok üreten il |
+| | Hayvancılık | Koyun, kıl keçisi, tiftik keçisi, sığır, manda, kümes, ipek böceği, arıcılık: 2023 ilk 4 il |
+| | Madenler | 24 maden ve yataklarının bulunduğu iller (ilçe ayrıntısıyla) |
+| | Enerji kaynakları | Taş kömürü, linyit, petrol, doğal gaz, rüzgâr, jeotermal, nükleer, biyogaz |
+| Fiziki coğrafya | Dağlar | Kıvrım, kırık ve volkanik dağlar, yükseklikleriyle |
+| | Göller ve barajlar | 51 göl ve baraj, kitaptaki oluşum tipleriyle |
+| | Akarsular | 26 akarsu, döküldüğü yer, kolları ve barajları |
+| | Ovalar | 39 ova: delta, karstik, tektonik ve volkanik |
+| | Platolar | 18 plato |
+| Kültür | UNESCO mirası | Türkiye'deki Dünya Mirası alanları |
 
 Her modülün iki kullanımı var:
 - **Keşfet:** Haritacılık etiketleri açık (sular italik, kara yazıları dik). Bir ile tıklayınca o ildeki ürün, maden, dağ, göl ve UNESCO alanları listelenir. Listeden seçilen öğeye harita kendisi gider.
@@ -27,7 +33,8 @@ Her modülün iki kullanımı var:
 - **İl sınırları:** [cihadturhan/tr-geojson](https://github.com/cihadturhan/tr-geojson)
 - **Komşu ülkeler, akarsular ve göller:** [Natural Earth](https://www.naturalearthdata.com/) 1:10m (kamu malı). Hatlar Türkiye sınırına göre kırpıldı.
 - **Dağ koordinatları:** [GeoNames](https://www.geonames.org/) ve Smithsonian Global Volcanism Program
-- **Tarım illeri:** KPSS kaynaklarında sık geçen başlıca üretim alanları. Üretim sıralamaları yıldan yıla değişebilir; güncel rakamlar için TÜİK'e bakılmalı.
+- **Tarım, hayvancılık, maden, enerji, il grupları, sınır kapıları, göl/ova/dağ tipleri ve platolar:** *Haritalarla Coğrafya 2025* (Bayram Meral, Benim Hocam) ders notlarındaki tematik haritalar. Hayvancılık sıralamaları 2023 yılına aittir. Üretim sıralamaları TÜİK verisine göre yıldan yıla değişebilir.
+- **Nokta konumları:** Plato ve ova işaretleri bölgenin yaklaşık merkezini gösterir.
 
 ## Teknik
 
@@ -38,7 +45,8 @@ index.html
 assets/  style.css · app.js · favicon.svg
 data/    base.js (komşu ülkeler, deniz derinlik kuşakları, kıyı çizgisi)
          geo.js (il, göl, akarsu geometrileri)
-         content.js (ürün, maden, dağ, ova, UNESCO verisi)
+         content.js (tarım ürünleri, dağ, ova, göl, akarsu, UNESCO verisi)
+         kitap.js (ders notlarından: 1. iller, hayvancılık, madenler, enerji, il grupları, sınır kapıları, platolar)
 ```
 
 Yerelde çalıştırmak için:

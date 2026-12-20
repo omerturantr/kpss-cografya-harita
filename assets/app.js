@@ -6,7 +6,8 @@ const SYM = {
   maden: "M0,-6.5L6.5,0L0,6.5L-6.5,0Z",
   ova: "M-5.5,0a5.5,5.5 0 1,0 11,0a5.5,5.5 0 1,0 -11,0",
   unesco: "M-5,-5H5V5H-5Z",
-  gol: "M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0"
+  gol: "M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0",
+  plato: "M-7.5,-3.5H7.5V3.5H-7.5Z"
 };
 const KEY = {
   il: '<rect x="3" y="5" width="22" height="16" fill="#e6e9cf" stroke="#2b2a1f"/><path d="M14 5v16M3 13h11" stroke="#8a8b62"/>',
@@ -17,24 +18,44 @@ const KEY = {
   gol: '<path d="M5 14c0-5 6-8 11-7s8 5 6 9-8 6-12 5-5-3-5-7z" fill="#3f88b5" stroke="#1f5f8a"/>',
   akarsu: '<path d="M2 20c5 0 4-8 9-8s4 6 8 6 5-9 8-9" fill="none" stroke="#3f88b5" stroke-width="2.4"/>',
   ova: '<circle cx="14" cy="14" r="6" fill="#c42b23" stroke="#fff"/>',
-  unesco: '<rect x="8" y="8" width="12" height="12" fill="#c42b23" stroke="#fff"/>'
+  unesco: '<rect x="8" y="8" width="12" height="12" fill="#c42b23" stroke="#fff"/>',
+  birinci: '<path d="M14 4l2.6 6.2 6.4.5-4.9 4.2 1.5 6.4L14 18l-5.6 3.3 1.5-6.4L5 10.7l6.4-.5z" fill="#e3b341" stroke="#2b2a1f"/>',
+  hayvan: '<ellipse cx="13" cy="15" rx="8" ry="5.5" fill="#fff" stroke="#2b2a1f"/><circle cx="21" cy="11" r="3" fill="#fff" stroke="#2b2a1f"/><path d="M9 20v3M17 20v3" stroke="#2b2a1f"/>',
+  enerji: '<path d="M16 3L7 16h6l-2 9 9-13h-6z" fill="#e3b341" stroke="#2b2a1f"/>',
+  plato: '<rect x="5" y="10" width="18" height="8" fill="#c42b23" stroke="#fff"/>',
+  sinir: '<path d="M5 24V8M23 24V8M5 11h18" fill="none" stroke="#2b2a1f" stroke-width="2.4"/>',
+  grup: '<rect x="3" y="5" width="10" height="9" fill="#e39b8f" stroke="#2b2a1f"/><rect x="13" y="5" width="12" height="9" fill="#9cb7d6" stroke="#2b2a1f"/><rect x="3" y="14" width="22" height="9" fill="#e3cf82" stroke="#2b2a1f"/>'
 };
 const MODS = [
+  {g:"İller ve bölgeler"},
   {id:"il", t:"İller", n:"81 il, plaka ve bölge"},
   {id:"bolge", t:"Bölgeler", n:"7 coğrafi bölge"},
-  {id:"urun", t:"Tarım ve hayvancılık", n:"26 ürün, başlıca iller"},
-  {id:"maden", t:"Maden ve enerji", n:"yataklar, santraller"},
+  {id:"grup", t:"İl grupları", n:"GAP, DAP, KOP, büyükşehir, sınır illeri"},
+  {id:"sinir", t:"Sınır kapıları", n:"kapı → il"},
+  {g:"Ekonomik coğrafya"},
+  {id:"urun", t:"Tarım ürünleri", n:"26 ürün, başlıca iller"},
+  {id:"birinci", t:"Üretimde 1. il", n:"50 ürün, en çok üreten il"},
+  {id:"hayvan", t:"Hayvancılık", n:"2023 sıralaması, ilk 4 il"},
+  {id:"maden", t:"Madenler", n:"24 maden, yatak illeri"},
+  {id:"enerji", t:"Enerji kaynakları", n:"kömür, petrol, gaz, yenilenebilir"},
+  {g:"Fiziki coğrafya"},
   {id:"dag", t:"Dağlar", n:"volkanik, kıvrım, kırık"},
   {id:"gol", t:"Göller ve barajlar", n:"oluşum tipleriyle"},
-  {id:"akarsu", t:"Akarsular", n:"26 akarsu hattı"},
-  {id:"ova", t:"Ovalar", n:"delta, graben, tektonik"},
+  {id:"akarsu", t:"Akarsular", n:"26 akarsu ve barajları"},
+  {id:"ova", t:"Ovalar", n:"delta, karstik, tektonik, volkanik"},
+  {id:"plato", t:"Platolar", n:"18 plato"},
+  {g:"Kültür"},
   {id:"unesco", t:"UNESCO mirası", n:"Dünya Mirası alanları"}
 ];
 const REG_FILL = {"Marmara":"#9cb7d6","Ege":"#a9cfa4","Akdeniz":"#efb98a","İç Anadolu":"#e3cf82","Karadeniz":"#7fb8a6","Doğu Anadolu":"#c3a6cf","Güneydoğu Anadolu":"#e39b8f"};
-const POINTSETS = {maden:MINES, dag:MOUNTAINS, ova:PLAINS, unesco:HERITAGE};
+const POINTSETS = {dag:MOUNTAINS, ova:PLAINS, plato:PLATEAUS, unesco:HERITAGE};
+const SETS = {urun:PRODUCTS, birinci:FIRSTS, hayvan:LIVESTOCK, maden:MINERALS, enerji:ENERGY, grup:GROUPS, sinir:GATES};
+const isSet = m => !!SETS[m];
 const ASK = {
-  il:["Haritada bul","ilini tıkla"], bolge:["Sarı ilin bölgesi","hangisi?"], urun:["Başlıca üretim illerini işaretle",""],
-  maden:["Haritada bul","işaretini tıkla"], dag:["Haritada bul","zirvesini tıkla"], gol:["Haritada bul","gölünü tıkla"],
+  il:["Haritada bul","ilini tıkla"], bolge:["Sarı ilin bölgesi","hangisi?"], urun:["Başlıca üretim illerini işaretle",""], birinci:["Türkiye'de en çok üreten ili bul",""],
+  hayvan:["İlk 4 ili işaretle",""], maden:["Yataklarının bulunduğu illeri işaretle",""],
+  enerji:["Bulunduğu illeri işaretle",""], grup:["Bu gruptaki illeri işaretle",""], sinir:["Bu kapı hangi ilde?",""],
+  plato:["Haritada bul","işaretini tıkla"], dag:["Haritada bul","zirvesini tıkla"], gol:["Haritada bul","gölünü tıkla"],
   akarsu:["Haritada bul","hattını tıkla"], ova:["Haritada bul","işaretini tıkla"], unesco:["Haritada bul","işaretini tıkla"]
 };
 
@@ -158,7 +179,7 @@ function ping(x, y){
 let mod = "il", mode = "test", S = {};
 function items(){
   if (mod === "il" || mod === "bolge") return GEO.provinces.map(f => ({name: f.properties.name}));
-  if (mod === "urun") return PRODUCTS.map(p => ({name: p.name, provs: p.provs, info: p.note}));
+  if (isSet(mod)) return SETS[mod].map(p => ({name: p.name, provs: p.provs, info: p.note}));
   if (POINTSETS[mod]) return POINTSETS[mod].map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]}));
   if (mod === "gol") return GEO.lakes.map(l => ({name: l.properties.name, lat: l.properties.cy, lon: l.properties.cx, info: LAKE_INFO[l.properties.name] || "", poly: true}))
     .concat(EXTRA_LAKES.map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]})));
@@ -166,7 +187,7 @@ function items(){
 }
 function itemBounds(it){
   if (mod === "il" || mod === "bolge") return path.bounds(provFeat[it.name]);
-  if (mod === "urun") { const fs = it.provs.map(p => provFeat[p]); return path.bounds({type:"FeatureCollection", features: fs}); }
+  if (isSet(mod)) { const fs = it.provs.map(p => provFeat[p]); return path.bounds({type:"FeatureCollection", features: fs}); }
   if (mod === "akarsu") return path.bounds(GEO.rivers.find(r => r.properties.name === it.name));
   if (it.poly) return path.bounds(GEO.lakes.find(l => l.properties.name === it.name));
   const [x, y] = proj([it.lon, it.lat]); return [[x - 60, y - 45], [x + 60, y + 45]];
@@ -174,6 +195,7 @@ function itemBounds(it){
 
 function renderLegend(){
   $("mods").innerHTML = MODS.map(m => {
+    if (m.g) return `<li class="grp">${m.g}</li>`;
     const b = store.get("best-" + m.id);
     return `<li><button data-id="${m.id}" aria-current="${m.id === mod}"><svg class="key" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${KEY[m.id]}</svg><span><span class="t">${m.t}</span><span class="n">${m.n}</span></span>${b != null ? `<span class="best" title="En iyi isabet">%${b}</span>` : ""}</button></li>`;
   }).join("");
@@ -188,13 +210,13 @@ function setup(){
   untip(); $("karne").hidden = true;
   S = {items: items(), named: new Set(), score: 0, miss: 0, done: 0, streak: 0, bestStreak: 0, misses: {}, t0: Date.now()};
   renderLegend();
-  const pickProv = ["il","bolge","urun"].includes(mod) || mode === "study";
+  const pickProv = ["il","bolge"].includes(mod) || isSet(mod) || mode === "study";
   L.prov.classed("pick", pickProv);
   L.prov.selectAll("path").attr("class","prov").style("fill", null);
   L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : .75);
   L.riv.selectAll(".rhit").style("pointer-events", mod === "akarsu" ? "stroke" : "none");
   L.water.classed("on-l", mod === "gol"); L.water.selectAll("path").style("pointer-events", mod === "gol" ? "all" : "none");
-  L.plbl.style("display", (mode === "study" && ["il","bolge","urun"].includes(mod)) ? null : "none");
+  L.plbl.style("display", (mode === "study" && (["il","bolge"].includes(mod) || isSet(mod))) ? null : "none");
   drawSymbols(); L.lbl.selectAll("*").remove(); L.fx.selectAll("*").remove();
   if (mode === "study") study(); else { S.queue = shuffle(S.items); next(); }
   S.zoomed = false; svg.call(zoom.transform, d3.zoomIdentity);
@@ -214,7 +236,7 @@ function drawSymbols(){
    .classed("ghost", d => !!d.poly)
    .on("click", (e, d) => { e.stopPropagation(); onPick(d.name, e); })
    .on("mousemove", (e, d) => { if (canName(d.name)) tip(e, d.name); }).on("mouseleave", untip);
-  g.select(".s").attr("d", mod === "gol" ? SYM.gol : SYM[mod]).style("fill", mod === "gol" ? "#3f88b5" : null);
+  g.select(".s").attr("d", SYM[mod]).style("fill", mod === "gol" ? "#3f88b5" : null);
   g.attr("class", d => "sym" + (d.poly ? " ghost" : ""));
   rescale();
 }
@@ -240,7 +262,7 @@ function hud(fb = "", cls = ""){
   const c = S.cur, total = S.items.length, pct = 100 * S.done / total;
   const [ask, tail] = ASK[mod];
   let q = esc(c.name);
-  if (mod === "urun") q += `<small>${S.found.size} / ${c.provs.length} il</small>`;
+  if (isSet(mod) && c.provs.length > 1) q += `<small>${S.found.size} / ${c.provs.length} il</small>`;
   const regs = mod === "bolge" ? `<div class="regs">${Object.keys(REGIONS).map(r => `<button data-r="${r}"><i style="background:${REG_FILL[r]}"></i>${r}</button>`).join("")}</div>` : "";
   const acts = S.revealed
     ? `<button class="btn go" id="bNext">Sonraki soru</button><span class="kbd">Enter ile geç</span>`
@@ -261,7 +283,7 @@ function correct(msg, x, y){
   S.done++; S.named.add(S.cur.name); S.locked = true;
   if (x != null) ping(x, y);
   hud(`Doğru. ${msg}`, "ok");
-  const st = S; setTimeout(() => { if (S === st && mode === "test") next(); }, mod === "urun" ? 1500 : 1000);
+  const st = S; setTimeout(() => { if (S === st && mode === "test") next(); }, isSet(mod) ? 1700 : 1000);
 }
 function wrong(e, clicked, extra = ""){
   S.tries++; S.miss++; S.streak = 0; addMiss(S.cur.name);
@@ -273,7 +295,7 @@ function reveal(){
   const c = S.cur; S.named.add(c.name); S.revealed = true; S.locked = true; S.streak = 0;
   if (S.tries === 0) addMiss(c.name);
   if (mod === "il") L.prov.selectAll("path").filter(d => d.properties.name === c.name).classed("rev", true);
-  if (mod === "urun") L.prov.selectAll("path").filter(d => c.provs.includes(d.properties.name) && !S.found.has(d.properties.name)).classed("rev", true);
+  if (isSet(mod)) L.prov.selectAll("path").filter(d => c.provs.includes(d.properties.name) && !S.found.has(d.properties.name)).classed("rev", true);
   if (POINTSETS[mod] || mod === "gol") {
     L.sym.selectAll("g.sym").filter(d => d.name === c.name).each(function(d){ this.setAttribute("class", "sym rev" + (d.poly ? " ghost" : "")); });
     L.water.selectAll("path").filter(d => d.properties.name === c.name).classed("rev", true);
@@ -282,7 +304,7 @@ function reveal(){
   if (mod === "akarsu") L.riv.selectAll("g").filter(d => d.properties.name === c.name).select(".river").classed("rev", true);
   if (mod !== "bolge") { flyTo(itemBounds(c), mod === "il" ? 3.5 : 5); S.zoomed = true; }
   S.done++;
-  const ans = mod === "bolge" ? `${esc(c.name)} → <em>${provRegion[c.name]}</em>.` : mod === "urun" ? `Eksikler sarıyla gösterildi: ${c.provs.filter(p => !S.found.has(p)).map(esc).join(", ")}.` : `Yeri sarıyla gösterildi.`;
+  const ans = mod === "bolge" ? `${esc(c.name)} → <em>${provRegion[c.name]}</em>.` : isSet(mod) ? `${c.provs.length > 1 ? "Eksikler" : "Doğru il"} sarıyla gösterildi: ${c.provs.filter(p => !S.found.has(p)).map(esc).join(", ")}.` : `Yeri sarıyla gösterildi.`;
   hud(`${ans} ${c.info ? esc(c.info) : ""}`, "miss");
 }
 function label(text, x, y, water){
@@ -297,7 +319,7 @@ function onProv(name, e){
   if (mod === "il") {
     if (name === S.cur.name) { sel.classed("found", true); correct(`${plate(name)} ${name}, ${provRegion[name]} Bölgesi.`, x, y); }
     else { sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800); wrong(e, name); }
-  } else if (mod === "urun") {
+  } else if (isSet(mod)) {
     const c = S.cur;
     if (c.provs.includes(name)) {
       if (S.found.has(name)) return;
@@ -307,7 +329,8 @@ function onProv(name, e){
     } else {
       sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800);
       S.tries++; S.miss++; S.streak = 0; addMiss(c.name); flash(e, name);
-      hud(`${esc(name)} başlıca üretim illerinden değil.`, "miss");
+      if (c.provs.length === 1 && S.tries >= 3) return reveal();
+      hud(`${esc(name)} bu listede yok.`, "miss");
     }
   }
 }
@@ -379,23 +402,28 @@ function study(){
   let body = "";
   if (mod === "il") body = `<p class="hint">Bir ile tıkla: plakası, bölgesi ve o ilde öne çıkan ürün, maden, dağ ve göller.</p>`;
   else if (mod === "bolge") body = `<p class="hint">Bir ile tıkla ya da renklere bak.</p><div class="reglegend">${Object.keys(REGIONS).map(r => `<span><i style="background:${REG_FILL[r]}"></i>${r} (${REGIONS[r].length})</span>`).join("")}</div>`;
-  else body = `<p class="hint">${mod === "urun" ? "Bir ürün seç; başlıca illeri boyanır. Bir ile tıklarsan o ilin ürünleri çıkar." : "Haritada bir işarete tıkla ya da listeden seç; harita oraya gider."}</p>
+  else body = `<p class="hint">${isSet(mod) ? "Listeden seç; illeri haritada boyanır. Bir ile tıklarsan o ile ait kayıtlar çıkar." : "Haritada bir işarete tıkla ya da listeden seç; harita oraya gider."}</p>
     <select class="sel" id="jump" aria-label="Listeden seç"><option value="">Listeden seç (${S.items.length})</option>${S.items.map((it, i) => `<option value="${i}">${esc(it.name)}</option>`).join("")}</select>`;
   $("hud").innerHTML = `<div class="hud-in"><div class="fis" id="fis"><h3>${MODS.find(m => m.id === mod).t}</h3><div class="sub">Keşfet modu: etiketler açık</div>${body}</div></div>`;
-  const j = $("jump"); if (j) j.onchange = () => { if (j.value === "") return; const it = S.items[+j.value]; mod === "urun" ? showProduct(it) : fisItem(it.name, true); };
+  const j = $("jump"); if (j) j.onchange = () => { if (j.value === "") return; const it = S.items[+j.value]; isSet(mod) ? showProduct(it) : fisItem(it.name, true); };
 }
 function crossRef(prov){
   const f = provFeat[prov], tags = [];
   PRODUCTS.filter(p => p.provs.includes(prov)).forEach(p => tags.push(p.name));
-  [[MINES,""],[MOUNTAINS,""],[PLAINS,""],[HERITAGE,""],[EXTRA_LAKES,""]].forEach(([arr]) => arr.forEach(p => { if (d3.geoContains(f, [p[2], p[1]])) tags.push(p[0]); }));
+  FIRSTS.filter(p => p.provs[0] === prov).forEach(p => tags.push("En çok: " + p.name));
+  LIVESTOCK.forEach(p => { const i = p.provs.indexOf(prov); if (i >= 0) tags.push(`${p.name} (${i + 1}.)`); });
+  [...MINERALS, ...ENERGY].filter(p => p.provs.includes(prov)).forEach(p => tags.push(p.name));
+  GROUPS.filter(p => p.provs.includes(prov) && /^[A-ZÇ]{2,} /.test(p.name)).forEach(p => tags.push(p.name.split(" ")[0]));
+  GATES.filter(p => p.provs[0] === prov).forEach(p => tags.push(p.name));
+  [MOUNTAINS, PLAINS, PLATEAUS, HERITAGE, EXTRA_LAKES].forEach(arr => arr.forEach(p => { if (d3.geoContains(f, [p[2], p[1]])) tags.push(p[0]); }));
   GEO.lakes.forEach(l => { if (d3.geoContains(f, [l.properties.cx, l.properties.cy])) tags.push(l.properties.name); });
   return tags;
 }
 function fis(prov){
-  if (mod === "urun") {
-    const ps = PRODUCTS.filter(p => p.provs.includes(prov));
+  if (isSet(mod)) {
+    const ps = SETS[mod].filter(p => p.provs.includes(prov));
     L.prov.selectAll("path").classed("hl", d => d.properties.name === prov).classed("found", false);
-    return setFis(prov, `${plate(prov)} · ${provRegion[prov]} Bölgesi`, "", ps.length ? ps.map(p => p.name) : ["Bu listede öne çıkan ürünü yok"]);
+    return setFis(prov, `${plate(prov)} · ${provRegion[prov]} Bölgesi`, "", ps.length ? ps.map(p => p.name) : ["Bu listede kaydı yok"]);
   }
   L.prov.selectAll("path").classed("hl", d => d.properties.name === prov);
   const tags = crossRef(prov);
@@ -404,7 +432,7 @@ function fis(prov){
 function showProduct(p){
   L.prov.selectAll("path").classed("hl", false).classed("found", d => p.provs.includes(d.properties.name));
   flyTo(itemBounds(p), 3);
-  setFis(p.name, `${p.provs.length} il`, p.info, p.provs);
+  setFis(p.name, p.provs.length > 1 ? `${p.provs.length} il` : "", p.info, p.provs);
 }
 function fisItem(name, fly){
   const it = S.items.find(i => i.name === name); if (!it) return;
