@@ -3,35 +3,55 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KPSS Coğrafya Harita Atölyesi · İller, ürünler, dağlar, akarsular</title>
-<meta name="claude:search" content="KPSS coğrafya çalışması için interaktif Türkiye haritası. Öğrenci istenen ili, ürünün yetiştiği illeri, dağı, gölü, akarsuyu, ovayı ya da UNESCO alanını haritada tıklayarak bulur; çalışma ve test modları var. Bej kara, mavi deniz ve nehirlerle sade bir harita oyunu, coğrafya quiz'i.">
-<meta name="description" content="KPSS coğrafya için interaktif Türkiye haritası: 81 il, bölgeler, tarım ürünleri, madenler, dağlar, göller, akarsular, ovalar ve UNESCO alanları. Çalış ve kendini test et.">
-<meta property="og:title" content="KPSS Coğrafya Harita Atölyesi">
-<meta property="og:description" content="Haritada bul, öğren, kendini test et. Ücretsiz KPSS coğrafya çalışma aracı.">
+<title>Dilsiz Harita · KPSS Coğrafya</title>
+<meta name="claude:search" content="KPSS coğrafya için dilsiz harita çalışma oyunu. Öğrenci istenen ili, ürünün yetiştiği illeri, dağı, gölü, akarsuyu, ovayı ya da UNESCO alanını tam ekran Türkiye haritasında tıklayarak bulur. Okul atlası görünümünde, derinlik kuşaklı deniz, komşu ülkeler ve lejant biçiminde menü; Keşfet ve Sına modları.">
+<meta name="description" content="KPSS coğrafya için dilsiz harita: 81 il, bölgeler, tarım ürünleri, madenler, dağlar, göller, akarsular, ovalar ve UNESCO alanlarını haritada bul. Keşfet, sonra kendini sına.">
+<meta property="og:title" content="Dilsiz Harita · KPSS Coğrafya">
+<meta property="og:description" content="İsimsiz Türkiye haritasında ili, dağı, akarsuyu bul. KPSS coğrafya için ücretsiz çalışma aracı.">
 <meta property="og:type" content="website">
-<meta name="theme-color" content="#0f6e64">
+<meta name="theme-color" content="#0f3550">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&family=Spectral:ital,wght@1,400;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/style.css">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" integrity="sha512-vc58qvvBdrDR4etbxMdlTt4GBQk1qjvyORR2nrsPsFPyrs+/u5c3+1Ct6upOgdZoIl7eq6k3a1UPDSNAQi/32A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 </head>
 <body>
-<div class="app">
-<aside>
-  <div class="brand"><h1>KPSS Coğrafya Harita Atölyesi</h1><p>Haritada bul, öğren, kendini test et.</p></div>
-  <div class="mods" id="mods"></div>
-  <div class="seg"><button id="mStudy">📖 Çalış</button><button id="mTest" class="on">🎯 Test</button></div>
-  <label class="toggle" id="lblToggleWrap"><input type="checkbox" id="lblToggle"> İl adlarını göster</label>
-  <div class="card" id="panel"></div>
-  <div class="card" id="wrongCard" style="display:none"><div class="q-label">Tekrar edilecekler</div><div class="wrong" id="wrongList"></div></div>
-  <div class="foot">Veri: il sınırları gerçek il poligonları; akarsu ve göller Natural Earth (1:10m); dağ koordinatları GeoNames ve Global Volcanism Program. Tarım illeri KPSS'de sık geçen başlıca üretim alanlarıdır; sıralamalar yıllara göre değişebilir.</div>
-</aside>
-<main>
-  <svg id="map"></svg>
-  <div class="toolbar"><button id="zin">+</button><button id="zout">−</button><button id="zreset" title="Sıfırla">⟲</button></div>
-  <div class="legend" id="legend"></div>
+<main id="stage">
+  <svg id="map" role="img" aria-label="Türkiye dilsiz haritası"></svg>
+
+  <header class="cartouche">
+    <h1>Dilsiz Harita</h1>
+    <p>KPSS coğrafya için Türkiye çalışma atlası</p>
+    <div class="scale"><div class="scale-bar" id="scaleBar"></div><span id="scaleTxt">100 km</span></div>
+  </header>
+
+  <nav class="legend" id="legend" aria-label="Konular">
+    <h2>Lejant</h2>
+    <ul id="mods"></ul>
+    <div class="mode" role="tablist" aria-label="Çalışma biçimi">
+      <button id="mStudy" role="tab">Keşfet</button>
+      <button id="mTest" role="tab">Sına</button>
+    </div>
+  </nav>
+
+  <div class="zoom">
+    <button id="zin" aria-label="Yakınlaştır">+</button>
+    <button id="zout" aria-label="Uzaklaştır">−</button>
+    <button id="zreset" aria-label="Haritayı ortala">
+      <svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 2l3 8h-6z" fill="currentColor"/><path d="M12 22l-3-8h6z" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
+    </button>
+  </div>
+
+  <section class="hud" id="hud" aria-live="polite"></section>
   <div class="tip" id="tip"></div>
+  <div class="toast" id="toast"></div>
 </main>
-</div>
+
+<div class="karne" id="karne" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js" integrity="sha512-vc58qvvBdrDR4etbxMdlTt4GBQk1qjvyORR2nrsPsFPyrs+/u5c3+1Ct6upOgdZoIl7eq6k3a1UPDSNAQi/32A==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="data/base.js"></script>
 <script src="data/geo.js"></script>
 <script src="data/content.js"></script>
 <script src="assets/app.js"></script>

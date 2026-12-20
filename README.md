@@ -1,8 +1,8 @@
-# KPSS Coğrafya Harita Atölyesi
+# Dilsiz Harita · KPSS Coğrafya
 
 **Canlı site:** https://kpss-cografya-harita.vercel.app
 
-KPSS coğrafyasına hazırlananlar için interaktif bir Türkiye haritası. Soruyu okursun, yeri haritada bulup tıklarsın. Yanlışların listelenir, istersen yalnızca onları tekrar çözersin.
+KPSS coğrafyasına hazırlananlar için okul atlası görünümünde bir **dilsiz harita**. Ekranın tamamı harita: derinlik kuşaklı denizler, komşu ülkeler, gerçek il sınırları, akarsu ve göller. Soruyu okursun, yeri haritada bulup tıklarsın. Yanlış cevapta harita doğru yere yakınlaşır, sonda bir karne çıkar ve yalnızca yanlışlarını tekrar çözebilirsin.
 
 ## Modüller
 
@@ -19,24 +19,26 @@ KPSS coğrafyasına hazırlananlar için interaktif bir Türkiye haritası. Soru
 | UNESCO mirası | Türkiye'deki Dünya Mirası alanları |
 
 Her modülün iki kullanımı var:
-- **Çalış:** Etiketler açık. Bir öğeye tıklayınca bilgi kartı açılır.
-- **Test:** Sorular karışık sırayla gelir. Puan tutulur, 3 yanlıştan sonra cevap gösterilir, sonda yalnızca yanlışlarla tekrar yapılabilir.
+- **Keşfet:** Haritacılık etiketleri açık (sular italik, kara yazıları dik). Bir ile tıklayınca o ildeki ürün, maden, dağ, göl ve UNESCO alanları listelenir. Listeden seçilen öğeye harita kendisi gider.
+- **Sına:** Sorular karışık sırayla gelir. Seri ve doğru sayısı tutulur. Yanlış tıklanan yerin adı haritada gösterilir. 3 yanlıştan sonra harita doğru yere yakınlaşır. Sonda karne çıkar: isabet oranı, en uzun seri, süre ve tekrar listesi. Modül başına en iyi skor tarayıcıda saklanır.
 
 ## Veri kaynakları
 
 - **İl sınırları:** [cihadturhan/tr-geojson](https://github.com/cihadturhan/tr-geojson)
-- **Akarsular ve göller:** [Natural Earth](https://www.naturalearthdata.com/) 1:10m (kamu malı). Hatlar Türkiye sınırına göre kırpıldı.
+- **Komşu ülkeler, akarsular ve göller:** [Natural Earth](https://www.naturalearthdata.com/) 1:10m (kamu malı). Hatlar Türkiye sınırına göre kırpıldı.
 - **Dağ koordinatları:** [GeoNames](https://www.geonames.org/) ve Smithsonian Global Volcanism Program
 - **Tarım illeri:** KPSS kaynaklarında sık geçen başlıca üretim alanları. Üretim sıralamaları yıldan yıla değişebilir; güncel rakamlar için TÜİK'e bakılmalı.
 
 ## Teknik
 
-Statik bir site; derleme adımı yok. Haritayı [D3.js v7](https://d3js.org/) çiziyor (Mercator projeksiyonu, yakınlaştırma ve kaydırma).
+Statik bir site; derleme adımı yok. Haritayı [D3.js v7](https://d3js.org/) çiziyor (Mercator projeksiyonu, yakınlaştırma ve kaydırma, yakınlaştırmaya göre güncellenen ölçek çubuğu). Yazı karakterleri: Barlow Condensed, Barlow ve Spectral (Google Fonts).
 
 ```
 index.html
 assets/  style.css · app.js · favicon.svg
-data/    geo.js (il, göl, akarsu geometrileri) · content.js (ürün, maden, dağ, ova, UNESCO verisi)
+data/    base.js (komşu ülkeler, deniz derinlik kuşakları, kıyı çizgisi)
+         geo.js (il, göl, akarsu geometrileri)
+         content.js (ürün, maden, dağ, ova, UNESCO verisi)
 ```
 
 Yerelde çalıştırmak için:

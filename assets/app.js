@@ -1,246 +1,431 @@
 "use strict";
-const MODS=[
- {id:'il',t:'İller',s:'81 il'},
- {id:'bolge',t:'Bölgeler',s:'7 coğrafi bölge'},
- {id:'urun',t:'Tarım & Hayvancılık',s:'ürün → iller'},
- {id:'maden',t:'Maden & Enerji',s:'yataklar, santraller'},
- {id:'dag',t:'Dağlar',s:'volkanik, kıvrım, kırık'},
- {id:'gol',t:'Göller & Barajlar',s:'oluşum tipleri'},
- {id:'akarsu',t:'Akarsular',s:'nehir hatları'},
- {id:'ova',t:'Ovalar',s:'tarım ovaları'},
- {id:'unesco',t:'UNESCO Mirası',s:'tarihi alanlar'}
+{
+/* ---------- modüller ---------- */
+const SYM = {
+  dag: "M0,-7L6.5,5H-6.5Z",
+  maden: "M0,-6.5L6.5,0L0,6.5L-6.5,0Z",
+  ova: "M-5.5,0a5.5,5.5 0 1,0 11,0a5.5,5.5 0 1,0 -11,0",
+  unesco: "M-5,-5H5V5H-5Z",
+  gol: "M-5,0a5,5 0 1,0 10,0a5,5 0 1,0 -10,0"
+};
+const KEY = {
+  il: '<rect x="3" y="5" width="22" height="16" fill="#e6e9cf" stroke="#2b2a1f"/><path d="M14 5v16M3 13h11" stroke="#8a8b62"/>',
+  bolge: '<rect x="3" y="5" width="11" height="16" fill="#9cb7d6" stroke="#2b2a1f"/><rect x="14" y="5" width="11" height="16" fill="#e3cf82" stroke="#2b2a1f"/>',
+  urun: '<path d="M14 23V11M14 15c-6 0-8-5-8-9 5 0 8 3 8 9zM14 13c5 0 7-4 7-8-4 0-7 3-7 8z" fill="#7aa35a" stroke="#2b2a1f"/>',
+  maden: '<path d="M14 6L22 14L14 22L6 14Z" fill="#c42b23" stroke="#fff"/>',
+  dag: '<path d="M14 6L22.5 21H5.5Z" fill="#c42b23" stroke="#fff"/>',
+  gol: '<path d="M5 14c0-5 6-8 11-7s8 5 6 9-8 6-12 5-5-3-5-7z" fill="#3f88b5" stroke="#1f5f8a"/>',
+  akarsu: '<path d="M2 20c5 0 4-8 9-8s4 6 8 6 5-9 8-9" fill="none" stroke="#3f88b5" stroke-width="2.4"/>',
+  ova: '<circle cx="14" cy="14" r="6" fill="#c42b23" stroke="#fff"/>',
+  unesco: '<rect x="8" y="8" width="12" height="12" fill="#c42b23" stroke="#fff"/>'
+};
+const MODS = [
+  {id:"il", t:"İller", n:"81 il, plaka ve bölge"},
+  {id:"bolge", t:"Bölgeler", n:"7 coğrafi bölge"},
+  {id:"urun", t:"Tarım ve hayvancılık", n:"26 ürün, başlıca iller"},
+  {id:"maden", t:"Maden ve enerji", n:"yataklar, santraller"},
+  {id:"dag", t:"Dağlar", n:"volkanik, kıvrım, kırık"},
+  {id:"gol", t:"Göller ve barajlar", n:"oluşum tipleriyle"},
+  {id:"akarsu", t:"Akarsular", n:"26 akarsu hattı"},
+  {id:"ova", t:"Ovalar", n:"delta, graben, tektonik"},
+  {id:"unesco", t:"UNESCO mirası", n:"Dünya Mirası alanları"}
 ];
-const provRegion={};Object.entries(REGIONS).forEach(([r,ps])=>ps.forEach(p=>provRegion[p]=r));
-const plate=n=>String(PLATES.indexOf(n)+1).padStart(2,'0');
-const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-const POINTSETS={maden:MINES,dag:MOUNTAINS,ova:PLAINS,unesco:HERITAGE};
+const REG_FILL = {"Marmara":"#9cb7d6","Ege":"#a9cfa4","Akdeniz":"#efb98a","İç Anadolu":"#e3cf82","Karadeniz":"#7fb8a6","Doğu Anadolu":"#c3a6cf","Güneydoğu Anadolu":"#e39b8f"};
+const POINTSETS = {maden:MINES, dag:MOUNTAINS, ova:PLAINS, unesco:HERITAGE};
+const ASK = {
+  il:["Haritada bul","ilini tıkla"], bolge:["Sarı ilin bölgesi","hangisi?"], urun:["Başlıca üretim illerini işaretle",""],
+  maden:["Haritada bul","işaretini tıkla"], dag:["Haritada bul","zirvesini tıkla"], gol:["Haritada bul","gölünü tıkla"],
+  akarsu:["Haritada bul","hattını tıkla"], ova:["Haritada bul","işaretini tıkla"], unesco:["Haritada bul","işaretini tıkla"]
+};
 
-let mod='il',mode='test',state={};
-const svg=d3.select('#map'),tip=document.getElementById('tip');
-const g=svg.append('g'),gProv=g.append('g'),gPL=g.append('g'),gWater=g.append('g'),gRiv=g.append('g'),gPts=g.append('g'),gLbl=g.append('g');
-let W,H,proj,path;
-function size(){const r=document.querySelector('main').getBoundingClientRect();W=r.width;H=r.height;svg.attr('viewBox',`0 0 ${W} ${H}`);
- proj=d3.geoMercator().fitExtent([[20,20],[W-20,H-20]],{type:'FeatureCollection',features:GEO.provinces});path=d3.geoPath(proj);}
-size();
-const zoom=d3.zoom().scaleExtent([1,14]).on('zoom',e=>{g.attr('transform',e.transform);const k=e.transform.k;
-  gPts.selectAll('circle').attr('r',d=>(d.big?7:6)/Math.sqrt(k)).attr('stroke-width',1.5);
-  gLbl.selectAll('text').attr('font-size',11/Math.sqrt(k)).attr('stroke-width',3/Math.sqrt(k));
-  gPL.selectAll('text').attr('font-size',Math.max(5,9/Math.sqrt(k))).attr('stroke-width',2/Math.sqrt(k));
-  gLbl.selectAll('text').attr('dy',-9/Math.sqrt(k));});
-svg.call(zoom);
-d3.select('#zin').on('click',()=>svg.transition().call(zoom.scaleBy,1.6));
-d3.select('#zout').on('click',()=>svg.transition().call(zoom.scaleBy,1/1.6));
-d3.select('#zreset').on('click',()=>svg.transition().call(zoom.transform,d3.zoomIdentity));
+/* ---------- yardımcılar ---------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const provRegion = {}; Object.entries(REGIONS).forEach(([r, ps]) => ps.forEach(p => provRegion[p] = r));
+const plate = n => String(PLATES.indexOf(n) + 1).padStart(2, "0");
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const store = {
+  get(k){ try { return JSON.parse(localStorage.getItem("dh-" + k)); } catch(e){ return null; } },
+  set(k, v){ try { localStorage.setItem("dh-" + k, JSON.stringify(v)); } catch(e){} }
+};
+const provFeat = Object.fromEntries(GEO.provinces.map(f => [f.properties.name, f]));
+function provOf(lon, lat){ const f = GEO.provinces.find(p => d3.geoContains(p, [lon, lat])); return f ? f.properties.name : null; }
 
-function showTip(e,t){tip.textContent=t;tip.style.opacity=1;const r=document.querySelector('main').getBoundingClientRect();tip.style.left=(e.clientX-r.left+12)+'px';tip.style.top=(e.clientY-r.top+12)+'px'}
-function hideTip(){tip.style.opacity=0}
+/* ---------- harita ---------- */
+const svg = d3.select("#map");
+const root = svg.append("g");
+const L = {};
+["sea","grat","nb","nblbl","sealbl","prov","coast","plbl","water","riv","sym","lbl","fx"].forEach(k => L[k] = root.append("g"));
+let W, H, proj, path, K = 1;
+const mobile = () => innerWidth <= 900;
 
-function draw(){
- gProv.selectAll('path').data(GEO.provinces).join('path').attr('class','prov').attr('d',path)
-  .on('click',(e,d)=>onProv(d.properties.name))
-  .on('mousemove',(e,d)=>{if(mode==='study'||showLabels||state.revealedProv?.has(d.properties.name))showTip(e,`${plate(d.properties.name)} ${d.properties.name} · ${provRegion[d.properties.name]}`)})
-  .on('mouseleave',hideTip);
- gPL.selectAll('text').data(GEO.provinces).join('text').attr('class','plbl').attr('text-anchor','middle')
-  .attr('x',d=>proj([d.properties.cx,d.properties.cy])[0]).attr('y',d=>proj([d.properties.cx,d.properties.cy])[1]).text(d=>d.properties.name);
- gWater.selectAll('path').data(GEO.lakes).join('path').attr('class','lake').attr('d',path);
- gRiv.selectAll('g').data(GEO.rivers).join(enter=>{const gg=enter.append('g');gg.append('path').attr('class','riverhit');gg.append('path').attr('class','river');return gg})
-  .each(function(d){d3.select(this).selectAll('path').attr('d',path(d))});
- svg.call(zoom.transform,d3.zoomTransform(svg.node()));
+function fit(){
+  W = innerWidth; H = innerHeight;
+  svg.attr("viewBox", `0 0 ${W} ${H}`);
+  const pad = mobile() ? [[10, 60], [W - 10, H - 290]] : [[348 + 20, 60], [W - 90, H - 200]];
+  proj = d3.geoMercator().fitExtent(pad, BASE.outline);
+  path = d3.geoPath(proj);
 }
-let showLabels=false;
-document.getElementById('lblToggle').onchange=e=>{showLabels=e.target.checked;gPL.style('display',showLabels?null:'none')};
-gPL.style('display','none');
 
-// ---------- module setup ----------
-function items(){ // returns list of {name, info, kind}
- if(mod==='il')return GEO.provinces.map(f=>({name:f.properties.name,info:`Plaka ${plate(f.properties.name)} · ${provRegion[f.properties.name]} Bölgesi`}));
- if(mod==='bolge')return GEO.provinces.map(f=>({name:f.properties.name}));
- if(mod==='urun')return PRODUCTS.map(p=>({name:p.name,provs:p.provs,info:p.note}));
- if(POINTSETS[mod])return POINTSETS[mod].map(p=>({name:p[0],lat:p[1],lon:p[2],info:p[3]}));
- if(mod==='gol')return GEO.lakes.map(l=>({name:l.properties.name,info:LAKE_INFO[l.properties.name]||'',lake:l})).concat(EXTRA_LAKES.map(p=>({name:p[0],lat:p[1],lon:p[2],info:p[3]})));
- if(mod==='akarsu')return GEO.rivers.map(r=>({name:r.properties.name,info:RIVER_INFO[r.properties.name]||''}));
+function drawBase(){
+  L.sea.selectAll("*").remove();
+  L.sea.append("rect").attr("class","d0").attr("x",-W*3).attr("y",-H*3).attr("width",W*7).attr("height",H*7);
+  L.sea.selectAll("path.dd").data(BASE.depth).join("path").attr("class",(d,i)=>"dd d"+(i+1)).attr("d",path);
+  L.grat.selectAll("path").data([d3.geoGraticule().step([2,2]).extent([[20,30],[52,48]])()]).join("path").attr("class","grat").attr("d",path);
+  L.nb.selectAll("path").data(BASE.neighbors).join("path").attr("class","nb").attr("d",path);
+  L.nblbl.selectAll("text").data(BASE.neighbors.filter(d => d.properties.neighbor || d.properties.name === "Kıbrıs")).join("text")
+    .attr("class","nb-lbl").attr("text-anchor","middle").text(d => d.properties.name)
+    .attr("transform", d => { const p = proj(nbAnchor(d.properties)); return `translate(${p})`; });
+  const seas = [["Karadeniz",35,42.85,0],["Akdeniz",30.4,35.25,0],["Ege Denizi",25.25,38.5,-90]];
+  L.sealbl.selectAll("text").data(seas).join("text").attr("class","sea-lbl").attr("text-anchor","middle").text(d => d[0])
+    .attr("transform", d => `translate(${proj([d[1], d[2]])}) rotate(${d[3]})`);
+  L.prov.selectAll("path").data(GEO.provinces).join("path").attr("class","prov").attr("d",path)
+    .on("click", (e, d) => onProv(d.properties.name, e))
+    .on("mousemove", (e, d) => { if (canName(d.properties.name)) tip(e, `${plate(d.properties.name)} ${d.properties.name}`); })
+    .on("mouseleave", untip);
+  L.coast.selectAll("path").data([BASE.outline]).join("path").attr("class","coast").attr("d",path);
+  L.plbl.selectAll("text").data(GEO.provinces).join("text").attr("class","plbl").attr("text-anchor","middle")
+    .attr("x", d => proj([d.properties.cx, d.properties.cy])[0]).attr("y", d => proj([d.properties.cx, d.properties.cy])[1] + 3)
+    .text(d => d.properties.name);
+  L.water.selectAll("path").data(GEO.lakes).join("path").attr("class","lake").attr("d",path)
+    .on("click", (e, d) => { if (mod === "gol") onPick(d.properties.name, e); })
+    .on("mousemove", (e, d) => { if (mod === "gol" && canName(d.properties.name)) tip(e, d.properties.name); })
+    .on("mouseleave", untip);
+  const rg = L.riv.selectAll("g").data(GEO.rivers).join(en => { const g = en.append("g"); g.append("path").attr("class","river"); g.append("path").attr("class","rhit"); return g; });
+  rg.each(function(d){ d3.select(this).selectAll("path").attr("d", path(d)); });
+  rg.select(".rhit")
+    .on("click", (e, d) => { if (mod === "akarsu") onPick(d.properties.name, e); })
+    .on("mousemove", function(e, d){ if (mod !== "akarsu") return; d3.select(this.parentNode).select(".river").classed("hov", true); if (canName(d.properties.name)) tip(e, d.properties.name); })
+    .on("mouseleave", function(){ d3.select(this.parentNode).select(".river").classed("hov", false); untip(); });
 }
+function nbAnchor(p){
+  const fix = {"Yunanistan":[22.6,39.4],"Bulgaristan":[25.2,42.7],"Gürcistan":[43.4,42.1],"Ermenistan":[44.9,40.3],"Azerbaycan":[47.4,40.6],"İran":[46.6,37.2],"Irak":[43.6,35.4],"Suriye":[38.6,35.3],"Kıbrıs":[33.1,34.85]};
+  return fix[p.name] || [p.cx, p.cy];
+}
+
+const zoom = d3.zoom().scaleExtent([0.8, 16]).on("zoom", e => {
+  root.attr("transform", e.transform); K = e.transform.k; rescale(); scaleBar(e.transform);
+});
+svg.call(zoom).on("dblclick.zoom", null);
+function rescale(){
+  const s = 1 / K, s2 = 1 / Math.pow(K, .8);
+  L.sym.selectAll(".sym .inner").attr("transform", `scale(${s2})`);
+  L.lbl.selectAll("text").attr("font-size", 12 * s).attr("stroke-width", 3 * s);
+  L.lbl.selectAll("text.w").attr("font-size", 13 * s);
+  L.plbl.selectAll("text").attr("font-size", Math.max(4, 9.5 / Math.pow(K, .75)));
+  L.nblbl.selectAll("text").attr("font-size", 12 * s);
+  L.sealbl.selectAll("text").attr("font-size", 22 * s);
+  L.fx.selectAll("text").attr("font-size", 13 * s).attr("stroke-width", 4 * s);
+}
+function scaleBar(t){
+  const cx = W / 2, cy = H / 2;
+  const a = proj.invert([(cx - t.x) / t.k, (cy - t.y) / t.k]), b = proj.invert([(cx + 100 - t.x) / t.k, (cy - t.y) / t.k]);
+  const kmPer100 = d3.geoDistance(a, b) * 6371;
+  const nice = [10,20,25,50,100,200,250,500].find(v => v / kmPer100 * 100 >= 60) || 500;
+  $("scaleBar").style.width = Math.round(nice / kmPer100 * 100) + "px";
+  $("scaleTxt").textContent = nice + " km";
+}
+function flyTo(b, maxK = 7){
+  const [[x0, y0], [x1, y1]] = b;
+  const avail = mobile() ? [W, H - 320] : [W - 420, H - 240];
+  const ox = mobile() ? 0 : 174, oy = mobile() ? -110 : -80;
+  const k = Math.max(1, Math.min(maxK, 0.55 / Math.max((x1 - x0) / avail[0], (y1 - y0) / avail[1])));
+  const t = d3.zoomIdentity.translate(W / 2 + ox, H / 2 + oy).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
+  svg.transition().duration(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 850).call(zoom.transform, t);
+}
+function home(){ svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity); }
+$("zin").onclick = () => svg.transition().call(zoom.scaleBy, 1.6);
+$("zout").onclick = () => svg.transition().call(zoom.scaleBy, 1 / 1.6);
+$("zreset").onclick = home;
+
+/* ---------- ipucu, toast ---------- */
+const tipEl = $("tip");
+function tip(e, t){ tipEl.textContent = t; tipEl.style.opacity = 1; tipEl.style.left = (e.clientX + 14) + "px"; tipEl.style.top = (e.clientY + 14) + "px"; }
+function untip(){ tipEl.style.opacity = 0; }
+function toast(t){ const el = $("toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove("on"), 1600); }
+function canName(n){ return mode === "study" || S.named?.has(n); }
+function flash(e, text){
+  const [mx, my] = d3.pointer(e, root.node());
+  const t = L.fx.append("text").attr("class","flash").attr("x", mx).attr("y", my - 10).attr("text-anchor","middle").text(text);
+  rescale(); setTimeout(() => t.remove(), 1400);
+}
+function ping(x, y){
+  const c = L.fx.append("circle").attr("class","ping").attr("cx", x).attr("cy", y).attr("r", 10 / Math.sqrt(K)).style("transform-origin", `${x}px ${y}px`);
+  setTimeout(() => c.remove(), 2900);
+}
+
+/* ---------- durum ---------- */
+let mod = "il", mode = "test", S = {};
+function items(){
+  if (mod === "il" || mod === "bolge") return GEO.provinces.map(f => ({name: f.properties.name}));
+  if (mod === "urun") return PRODUCTS.map(p => ({name: p.name, provs: p.provs, info: p.note}));
+  if (POINTSETS[mod]) return POINTSETS[mod].map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]}));
+  if (mod === "gol") return GEO.lakes.map(l => ({name: l.properties.name, lat: l.properties.cy, lon: l.properties.cx, info: LAKE_INFO[l.properties.name] || "", poly: true}))
+    .concat(EXTRA_LAKES.map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]})));
+  if (mod === "akarsu") return GEO.rivers.map(r => ({name: r.properties.name, info: RIVER_INFO[r.properties.name] || ""}));
+}
+function itemBounds(it){
+  if (mod === "il" || mod === "bolge") return path.bounds(provFeat[it.name]);
+  if (mod === "urun") { const fs = it.provs.map(p => provFeat[p]); return path.bounds({type:"FeatureCollection", features: fs}); }
+  if (mod === "akarsu") return path.bounds(GEO.rivers.find(r => r.properties.name === it.name));
+  if (it.poly) return path.bounds(GEO.lakes.find(l => l.properties.name === it.name));
+  const [x, y] = proj([it.lon, it.lat]); return [[x - 60, y - 45], [x + 60, y + 45]];
+}
+
+function renderLegend(){
+  $("mods").innerHTML = MODS.map(m => {
+    const b = store.get("best-" + m.id);
+    return `<li><button data-id="${m.id}" aria-current="${m.id === mod}"><svg class="key" viewBox="0 0 28 28" width="28" height="28" aria-hidden="true">${KEY[m.id]}</svg><span><span class="t">${m.t}</span><span class="n">${m.n}</span></span>${b != null ? `<span class="best" title="En iyi isabet">%${b}</span>` : ""}</button></li>`;
+  }).join("");
+  document.querySelectorAll("#mods button").forEach(b => b.onclick = () => { mod = b.dataset.id; setup(); });
+  $("mStudy").setAttribute("aria-selected", mode === "study");
+  $("mTest").setAttribute("aria-selected", mode === "test");
+}
+$("mStudy").onclick = () => { mode = "study"; setup(); };
+$("mTest").onclick = () => { mode = "test"; setup(); };
+
 function setup(){
- hideTip();state={items:items(),score:0,wrongN:0,done:0,wrongs:[],revealedProv:new Set()};
- document.querySelectorAll('.mod').forEach(b=>b.classList.toggle('on',b.dataset.id===mod));
- document.getElementById('mStudy').classList.toggle('on',mode==='study');document.getElementById('mTest').classList.toggle('on',mode==='test');
- gProv.classed('clickprov',['il','bolge','urun'].includes(mod)||mode==='study');
- gProv.selectAll('path').attr('class','prov').style('fill',null);
- legend(false);
- // water layer visibility & interactivity
- const lakesActive=mod==='gol';
- gWater.selectAll('path').classed('act',lakesActive).attr('class',function(){return 'lake'+(lakesActive?' act':'')})
-  .on('click',lakesActive?(e,d)=>onPick(d.properties.name):null)
-  .on('mousemove',lakesActive?(e,d)=>{if(mode==='study'||state.revealed?.has(d.properties.name))showTip(e,d.properties.name)}:null).on('mouseleave',hideTip)
-  .style('pointer-events',lakesActive?'all':'none');
- const rivActive=mod==='akarsu';
- gRiv.selectAll('g').each(function(d){const s=d3.select(this);s.select('.river').attr('class','river'+(rivActive?' act':''));
-  s.select('.riverhit').style('pointer-events',rivActive?'stroke':'none').on('click',rivActive?()=>onPick(d.properties.name):null)
-   .on('mousemove',rivActive?e=>{s.select('.river').classed('hov',true);if(mode==='study'||state.revealed?.has(d.properties.name))showTip(e,d.properties.name)}:null)
-   .on('mouseleave',()=>{s.select('.river').classed('hov',false);hideTip()})});
- gRiv.style('opacity',mod==='akarsu'?1:.55);gWater.style('opacity',(mod==='gol'||mod==='akarsu')?1:.7);
- // points
- let pts=[];
- if(POINTSETS[mod])pts=state.items;
- if(mod==='gol')pts=state.items.map(it=>it.lake?{name:it.name,lat:it.lake.properties.cy,lon:it.lake.properties.cx,small:true,info:it.info}:it);
- const color={maden:'#6b4f9e',dag:'#8a5a2b',ova:'#3f8f3a',unesco:'#b0413e',gol:'#1d6fa5'}[mod];
- gPts.selectAll('g').remove();
- gPts.selectAll('g').data(pts,d=>d.name).join(en=>{const gg=en.append('g').attr('class','pt');gg.append('circle').attr('fill',color).attr('fill-opacity',d=>d.small?.0:1);return gg})
-  .attr('transform',d=>`translate(${proj([d.lon,d.lat])})`)
-  .on('click',(e,d)=>{e.stopPropagation();onPick(d.name)})
-  .on('mousemove',(e,d)=>{if(mode==='study'||state.revealed?.has(d.name))showTip(e,d.name)}).on('mouseleave',hideTip);
- if(mod==='gol')gPts.selectAll('circle').attr('fill-opacity',d=>d.small?0.001:1).attr('stroke-opacity',d=>d.small?0:1);
- gLbl.selectAll('text').remove();
- state.revealed=new Set();
- if(mode==='study'){studyLabels(pts);renderStudy()}else{state.queue=makeQueue();next()}
- svg.call(zoom.transform,d3.zoomTransform(svg.node()));
- document.getElementById('lblToggleWrap').style.display=(mod==='il'||mod==='bolge')&&mode==='test'?'none':'flex';
- if((mod==='il'||mod==='bolge')&&mode==='test'){gPL.style('display','none')}else gPL.style('display',showLabels?null:'none');
+  untip(); $("karne").hidden = true;
+  S = {items: items(), named: new Set(), score: 0, miss: 0, done: 0, streak: 0, bestStreak: 0, misses: {}, t0: Date.now()};
+  renderLegend();
+  const pickProv = ["il","bolge","urun"].includes(mod) || mode === "study";
+  L.prov.classed("pick", pickProv);
+  L.prov.selectAll("path").attr("class","prov").style("fill", null);
+  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : .75);
+  L.riv.selectAll(".rhit").style("pointer-events", mod === "akarsu" ? "stroke" : "none");
+  L.water.classed("on-l", mod === "gol"); L.water.selectAll("path").style("pointer-events", mod === "gol" ? "all" : "none");
+  L.plbl.style("display", (mode === "study" && ["il","bolge","urun"].includes(mod)) ? null : "none");
+  drawSymbols(); L.lbl.selectAll("*").remove(); L.fx.selectAll("*").remove();
+  if (mode === "study") study(); else { S.queue = shuffle(S.items); next(); }
+  S.zoomed = false; svg.call(zoom.transform, d3.zoomIdentity);
 }
-function studyLabels(pts){
- let lab=[];
- if(pts.length)lab=pts.map(p=>({name:p.name,x:proj([p.lon,p.lat])[0],y:proj([p.lon,p.lat])[1]}));
- if(mod==='akarsu')lab=GEO.rivers.map(r=>{const c=path.centroid(r);let best=null,bd=1e9;
-   const cs=r.geometry.type==='LineString'?r.geometry.coordinates:r.geometry.coordinates.flat();
-   cs.forEach(p=>{const q=proj(p),dd=(q[0]-c[0])**2+(q[1]-c[1])**2;if(dd<bd){bd=dd;best=q}});return{name:r.properties.name,x:best[0],y:best[1]}});
- if(mod==='il'||mod==='bolge'||mod==='urun'){gPL.style('display',null)}
- gLbl.selectAll('text').data(lab).join('text').attr('class','lbl').attr('text-anchor','middle').attr('x',d=>d.x).attr('y',d=>d.y).attr('dy',-9).text(d=>d.name);
- if(mod==='bolge'||mod==='il'){gProv.selectAll('path').style('fill',d=>REGION_COLORS[provRegion[d.properties.name]]);legend(true)}
-}
-function legend(on){const L=document.getElementById('legend');L.style.display=on?'block':'none';
- if(on)L.innerHTML=Object.entries(REGION_COLORS).map(([r,c])=>`<div><i style="background:${c}"></i>${r}</div>`).join('')}
 
-// ---------- test flow ----------
-function makeQueue(){return shuffle(state.items)}
+function drawSymbols(){
+  let pts = [];
+  if (POINTSETS[mod] || mod === "gol") pts = S.items;
+  const g = L.sym.selectAll("g.sym").data(pts, d => mod + d.name).join(en => {
+    const s = en.append("g").attr("class","sym");
+    const i = s.append("g").attr("class","inner");
+    i.append("circle").attr("class","halo").attr("r", 13);
+    i.append("path").attr("class","s");
+    return s;
+  });
+  g.attr("transform", d => `translate(${proj([d.lon, d.lat])})`)
+   .classed("ghost", d => !!d.poly)
+   .on("click", (e, d) => { e.stopPropagation(); onPick(d.name, e); })
+   .on("mousemove", (e, d) => { if (canName(d.name)) tip(e, d.name); }).on("mouseleave", untip);
+  g.select(".s").attr("d", mod === "gol" ? SYM.gol : SYM[mod]).style("fill", mod === "gol" ? "#3f88b5" : null);
+  g.attr("class", d => "sym" + (d.poly ? " ghost" : ""));
+  rescale();
+}
+
+/* ---------- SINA ---------- */
 function next(){
- if(!state.queue)return;
- state.cur=state.queue.shift();state.tries=0;state.found=new Set();
- clearMarks();
- if(!state.cur){return finish()}
- if(mod==='bolge'){gProv.selectAll('path').filter(d=>d.properties.name===state.cur.name).classed('hl',true)}
- renderTest();
+  if (!S.queue) return;
+  S.cur = S.queue.shift(); S.tries = 0; S.found = new Set(); S.locked = false; S.revealed = false;
+  clearMarks();
+  if (!S.cur) return finish();
+  if (S.zoomed) { home(); S.zoomed = false; }
+  if (mod === "bolge") { L.prov.selectAll("path").filter(d => d.properties.name === S.cur.name).classed("hl", true); }
+  hud();
 }
 function clearMarks(){
- gProv.selectAll('path').classed('found',false).classed('hl',false).classed('badf',false).classed('reveal',false);
- gPts.selectAll('g').attr('class','pt');gWater.selectAll('path').classed('ok',false).classed('bad',false).classed('rev',false);
- gRiv.selectAll('.river').classed('ok',false).classed('bad',false).classed('rev',false);
- gLbl.selectAll('text').remove();
+  L.prov.selectAll("path").classed("found", false).classed("hl", false).classed("miss", false).classed("rev", false);
+  L.sym.selectAll("g.sym").each(function(d){ this.setAttribute("class", "sym" + (d.poly ? " ghost" : "")); });
+  L.water.selectAll("path").classed("ok", false).classed("miss", false).classed("rev", false);
+  L.riv.selectAll(".river").classed("ok", false).classed("miss", false).classed("rev", false);
+  L.lbl.selectAll("*").remove();
 }
-const total=()=>state.items.length;
-function renderTest(fb='',cls=''){
- const c=state.cur,P=document.getElementById('panel');
- let q,sub;
- if(mod==='il'){q=c.name;sub='Bu ili haritada tıkla.'}
- else if(mod==='bolge'){q=`${c.name}`;sub='Sarı renkli il hangi bölgede?'}
- else if(mod==='urun'){q=c.name;sub=`Başlıca üretim illerini bul: ${state.found.size} / ${c.provs.length}`}
- else if(mod==='akarsu'){q=c.name;sub='Bu akarsuyu haritada tıkla.'}
- else {q=c.name;sub=mod==='gol'?'Bu gölü/barajı haritada tıkla.':'Doğru noktayı haritada tıkla.'}
- P.innerHTML=`<div class="q-label">Soru ${state.done+1} / ${total()}</div><div class="q">${q}</div><div class="q-sub">${sub}</div>
- ${mod==='bolge'?`<div class="regbtns">${Object.keys(REGIONS).map(r=>`<button data-r="${r}"><i style="background:${REGION_COLORS[r]}"></i>${r}</button>`).join('')}</div>`:''}
- <div class="feedback ${cls}">${fb}</div>
- <div class="stats"><div class="stat"><b>${state.score}</b><span>doğru</span></div><div class="stat"><b>${state.wrongN}</b><span>yanlış tık</span></div><div class="stat"><b>${state.done}</b><span>tamamlanan</span></div></div>
- <div class="btns"><button class="btn" id="bShow">Cevabı göster</button><button class="btn" id="bSkip">Geç</button><button class="btn" id="bRestart">Baştan</button></div>`;
- P.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>onRegion(b.dataset.r));
- document.getElementById('bShow').onclick=reveal;document.getElementById('bSkip').onclick=()=>{addWrong(c.name);state.done++;next()};
- document.getElementById('bRestart').onclick=setup;
- renderWrongs();
+function hud(fb = "", cls = ""){
+  const c = S.cur, total = S.items.length, pct = 100 * S.done / total;
+  const [ask, tail] = ASK[mod];
+  let q = esc(c.name);
+  if (mod === "urun") q += `<small>${S.found.size} / ${c.provs.length} il</small>`;
+  const regs = mod === "bolge" ? `<div class="regs">${Object.keys(REGIONS).map(r => `<button data-r="${r}"><i style="background:${REG_FILL[r]}"></i>${r}</button>`).join("")}</div>` : "";
+  const acts = S.revealed
+    ? `<button class="btn go" id="bNext">Sonraki soru</button><span class="kbd">Enter ile geç</span>`
+    : `<button class="btn" id="bShow">Cevabı göster</button><button class="btn" id="bSkip">Atla</button><button class="btn" id="bRe">Baştan başla</button>`;
+  $("hud").innerHTML = `<div class="prog"><i style="width:${pct}%"></i></div><div class="hud-in">
+    <div><div class="ask">${ask}${tail ? " · " + tail : ""}</div><div class="q">${q}</div></div>
+    <div class="meters"><div class="meter streak"><b>${S.streak}</b><span>seri</span></div><div class="meter"><b>${S.score}</b><span>doğru</span></div><div class="meter"><b>${S.done}/${total}</b><span>soru</span></div></div>
+    ${regs}<div class="fb ${cls}">${fb}</div><div class="acts">${acts}</div></div>`;
+  document.querySelectorAll(".regs button").forEach(b => { b.onclick = () => onRegion(b.dataset.r, b); if (S.wrongRegs?.has(b.dataset.r)) b.classList.add("wrong"); });
+  const bn = $("bNext"); if (bn) { bn.onclick = next; bn.focus({preventScroll: true}); }
+  const bs = $("bShow"); if (bs) bs.onclick = reveal;
+  const bk = $("bSkip"); if (bk) bk.onclick = () => { addMiss(c.name); S.streak = 0; S.done++; next(); };
+  const br = $("bRe"); if (br) br.onclick = setup;
 }
-function renderWrongs(){const W=document.getElementById('wrongCard');W.style.display=state.wrongs.length&&mode==='test'?'block':'none';
- document.getElementById('wrongList').textContent=[...new Set(state.wrongs)].join(' · ')}
-function addWrong(n){state.wrongs.push(n)}
-function correct(msg){state.score+=state.tries===0?1:0;state.done++;state.revealed.add(state.cur.name);
- renderTest(`✔ ${msg}`,'ok');const st=state;setTimeout(()=>{if(state===st&&mode==='test')next()},mod==='urun'?1400:900)}
-function wrong(nameClicked){state.tries++;state.wrongN++;addWrong(state.cur.name);
- const extra=nameClicked?` Tıkladığın: <b>${nameClicked}</b>.`:'';
- if(state.tries>=3){reveal();return}
- renderTest(`✘ Yanlış.${extra} Tekrar dene.`,'bad')}
+function addMiss(n){ S.misses[n] = (S.misses[n] || 0) + 1; }
+function correct(msg, x, y){
+  if (S.tries === 0) { S.score++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); } else S.streak = 0;
+  S.done++; S.named.add(S.cur.name); S.locked = true;
+  if (x != null) ping(x, y);
+  hud(`Doğru. ${msg}`, "ok");
+  const st = S; setTimeout(() => { if (S === st && mode === "test") next(); }, mod === "urun" ? 1500 : 1000);
+}
+function wrong(e, clicked, extra = ""){
+  S.tries++; S.miss++; S.streak = 0; addMiss(S.cur.name);
+  if (clicked && e) flash(e, clicked);
+  if (S.tries >= 3) return reveal();
+  hud(`Bu <em>${esc(clicked || "")}</em>. ${extra}${3 - S.tries} hakkın kaldı.`, "miss");
+}
 function reveal(){
- const c=state.cur;state.revealed.add(c.name);
- if(mod==='il')gProv.selectAll('path').filter(d=>d.properties.name===c.name).classed('reveal',true);
- if(mod==='bolge'){}
- if(mod==='urun')gProv.selectAll('path').filter(d=>c.provs.includes(d.properties.name)&&!state.found.has(d.properties.name)).classed('reveal',true);
- if(POINTSETS[mod]||mod==='gol'){gPts.selectAll('g').filter(d=>d.name===c.name).attr('class','pt rev');gWater.selectAll('path').filter(d=>d.properties.name===c.name).classed('rev',true);focusOn(c)}
- if(mod==='akarsu')gRiv.selectAll('g').filter(d=>d.properties.name===c.name).select('.river').classed('rev',true);
- const ans=mod==='bolge'?`${c.name} → <b>${provRegion[c.name]}</b>`:mod==='urun'?`${c.name}: ${c.provs.join(', ')}`:`Turuncu ile gösterildi.`;
- state.done++;
- renderTest(`Cevap: ${ans}${c.info?`<br><span style="color:#555">${c.info}</span>`:''}`,'bad');
- const P=document.getElementById('panel');P.querySelector('.q-label').textContent='Cevap';
- const btns=P.querySelector('.btns');btns.innerHTML='<button class="btn primary" id="bNext">Sonraki →</button>';
- document.getElementById('bNext').onclick=next;
- P.querySelectorAll('[data-r]').forEach(b=>b.disabled=true);
+  const c = S.cur; S.named.add(c.name); S.revealed = true; S.locked = true; S.streak = 0;
+  if (S.tries === 0) addMiss(c.name);
+  if (mod === "il") L.prov.selectAll("path").filter(d => d.properties.name === c.name).classed("rev", true);
+  if (mod === "urun") L.prov.selectAll("path").filter(d => c.provs.includes(d.properties.name) && !S.found.has(d.properties.name)).classed("rev", true);
+  if (POINTSETS[mod] || mod === "gol") {
+    L.sym.selectAll("g.sym").filter(d => d.name === c.name).each(function(d){ this.setAttribute("class", "sym rev" + (d.poly ? " ghost" : "")); });
+    L.water.selectAll("path").filter(d => d.properties.name === c.name).classed("rev", true);
+    const [x, y] = proj([c.lon, c.lat]); ping(x, y); label(c.name, x, y, mod === "gol");
+  }
+  if (mod === "akarsu") L.riv.selectAll("g").filter(d => d.properties.name === c.name).select(".river").classed("rev", true);
+  if (mod !== "bolge") { flyTo(itemBounds(c), mod === "il" ? 3.5 : 5); S.zoomed = true; }
+  S.done++;
+  const ans = mod === "bolge" ? `${esc(c.name)} → <em>${provRegion[c.name]}</em>.` : mod === "urun" ? `Eksikler sarıyla gösterildi: ${c.provs.filter(p => !S.found.has(p)).map(esc).join(", ")}.` : `Yeri sarıyla gösterildi.`;
+  hud(`${ans} ${c.info ? esc(c.info) : ""}`, "miss");
 }
-function focusOn(c){}
-function onProv(name){
- if(mode==='study'){if(['il','bolge','urun'].includes(mod)||true)studyInfoProv(name);return}
- if(!state.cur||state.revealed.has(state.cur.name)&&mod!=='urun')return;
- const sel=gProv.selectAll('path').filter(d=>d.properties.name===name);
- if(mod==='il'){
-  if(name===state.cur.name){sel.classed('found',true);correct(`${name} (${plate(name)}) · ${provRegion[name]}`)}
-  else{sel.classed('badf',true);setTimeout(()=>sel.classed('badf',false),700);wrong(name)}
- } else if(mod==='urun'){
-  const c=state.cur;if(state.revealed.has(c.name))return;
-  if(c.provs.includes(name)){if(state.found.has(name))return;state.found.add(name);sel.classed('found',true);
-   if(state.found.size===c.provs.length){correct(`${c.name} tamam! ${c.info}`)}else renderTest(`✔ ${name} doğru.`,'ok')}
-  else{sel.classed('badf',true);setTimeout(()=>sel.classed('badf',false),700);state.wrongN++;state.tries++;addWrong(c.name);renderTest(`✘ ${name} başlıca üretim illerinden değil.`,'bad')}
- }
+function label(text, x, y, water){
+  L.lbl.append("text").attr("class", "lbl" + (water ? " w" : "")).attr("x", x).attr("y", y).attr("dy", -13 / K).attr("text-anchor","middle").text(text);
+  rescale();
 }
-function onRegion(r){const c=state.cur;if(state.revealed.has(c.name))return;
- if(provRegion[c.name]===r){gProv.selectAll('path').filter(d=>d.properties.name===c.name).classed('hl',false).classed('found',true);correct(`${c.name} → ${r}`)}
- else{state.tries++;state.wrongN++;addWrong(c.name);if(state.tries>=2)reveal();else renderTest(`✘ ${r} değil. Tekrar dene.`,'bad')}}
-function onPick(name){
- if(mode==='study'){studyInfo(name);return}
- const c=state.cur;if(!c||state.revealed.has(c.name))return;
- const mark=(cls)=>{gPts.selectAll('g').filter(d=>d.name===name).attr('class','pt '+cls);
-  gWater.selectAll('path').filter(d=>d.properties.name===name).classed(cls,true);
-  gRiv.selectAll('g').filter(d=>d.properties.name===name).select('.river').classed(cls,true)};
- if(name===c.name){mark('ok');correct(`${name}${c.info?' · '+c.info:''}`)}
- else{mark('bad');setTimeout(()=>{gPts.selectAll('g').filter(d=>d.name===name).attr('class','pt');gWater.selectAll('path').filter(d=>d.properties.name===name).classed('bad',false);gRiv.selectAll('g').filter(d=>d.properties.name===name).select('.river').classed('bad',false)},900);wrong(name)}
+function onProv(name, e){
+  if (mode === "study") return fis(name);
+  if (!S.cur || S.locked) return;
+  const sel = L.prov.selectAll("path").filter(d => d.properties.name === name);
+  const [x, y] = path.centroid(provFeat[name]);
+  if (mod === "il") {
+    if (name === S.cur.name) { sel.classed("found", true); correct(`${plate(name)} ${name}, ${provRegion[name]} Bölgesi.`, x, y); }
+    else { sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800); wrong(e, name); }
+  } else if (mod === "urun") {
+    const c = S.cur;
+    if (c.provs.includes(name)) {
+      if (S.found.has(name)) return;
+      S.found.add(name); sel.classed("found", true); ping(x, y);
+      if (S.found.size === c.provs.length) correct(esc(c.info), null);
+      else hud(`${esc(name)} doğru.`, "ok");
+    } else {
+      sel.classed("miss", true); setTimeout(() => sel.classed("miss", false), 800);
+      S.tries++; S.miss++; S.streak = 0; addMiss(c.name); flash(e, name);
+      hud(`${esc(name)} başlıca üretim illerinden değil.`, "miss");
+    }
+  }
+}
+function onRegion(r, btn){
+  const c = S.cur; if (S.locked) return;
+  if (provRegion[c.name] === r) {
+    L.prov.selectAll("path").filter(d => d.properties.name === c.name).classed("hl", false).classed("found", true);
+    S.wrongRegs = null; correct(`${esc(c.name)}, ${r} Bölgesi'nde.`);
+  } else {
+    S.wrongRegs = S.wrongRegs || new Set(); S.wrongRegs.add(r);
+    S.tries++; S.miss++; S.streak = 0; addMiss(c.name);
+    if (S.tries >= 2) { S.wrongRegs = null; reveal(); } else hud(`${r} değil.`, "miss");
+  }
+}
+function onPick(name, e){
+  if (mode === "study") return fisItem(name);
+  if (!S.cur || S.locked) return;
+  const c = S.cur;
+  const mark = cls => {
+    L.sym.selectAll("g.sym").filter(d => d.name === name).each(function(d){ this.setAttribute("class", "sym " + cls + (d.poly ? " ghost" : "")); });
+    L.water.selectAll("path").filter(d => d.properties.name === name).classed(cls, true);
+    L.riv.selectAll("g").filter(d => d.properties.name === name).select(".river").classed(cls, true);
+  };
+  const unmark = () => {
+    L.sym.selectAll("g.sym").filter(d => d.name === name).each(function(d){ this.setAttribute("class", "sym" + (d.poly ? " ghost" : "")); });
+    L.water.selectAll("path").filter(d => d.properties.name === name).classed("miss", false);
+    L.riv.selectAll("g").filter(d => d.properties.name === name).select(".river").classed("miss", false);
+  };
+  if (name === c.name) {
+    mark("ok");
+    const [x, y] = d3.pointer(e, root.node());
+    if (mod !== "akarsu") label(name, ...(c.lon != null ? proj([c.lon, c.lat]) : [x, y]), mod === "gol");
+    correct(c.info ? esc(c.info) : "", x, y);
+  } else { mark("miss"); setTimeout(unmark, 900); wrong(e, name); }
 }
 function finish(){
- const P=document.getElementById('panel'),pct=Math.round(100*state.score/total());
- P.innerHTML=`<div class="q-label">Bitti</div><div class="q">${state.score} / ${total()}</div><div class="done">İlk denemede doğru: %${pct}</div>
- <div class="q-sub" style="margin-top:6px">${state.wrongs.length?'Yanlışları aşağıda görebilir, sadece onlarla tekrar edebilirsin.':'Hepsini ilk denemede bildin! 🎉'}</div>
- <div class="btns"><button class="btn primary" id="bAgain">Yeniden başla</button>${state.wrongs.length?'<button class="btn" id="bWrong">Sadece yanlışlar</button>':''}</div>`;
- document.getElementById('bAgain').onclick=setup;
- const bw=document.getElementById('bWrong');if(bw)bw.onclick=()=>{const ws=new Set(state.wrongs);const its=state.items.filter(i=>ws.has(i.name));
-  state.items=its;state.queue=shuffle(its);state.score=0;state.wrongN=0;state.done=0;state.wrongs=[];state.revealed=new Set();next()};
- renderWrongs();
+  const total = S.items.length, pct = Math.round(100 * S.score / total);
+  const secs = Math.round((Date.now() - S.t0) / 1000);
+  const best = store.get("best-" + mod);
+  if (best == null || pct > best) store.set("best-" + mod, pct);
+  const missList = Object.entries(S.misses).sort((a, b) => b[1] - a[1]);
+  const m = MODS.find(x => x.id === mod);
+  $("karne").innerHTML = `<div class="k-in" role="dialog" aria-modal="true" aria-labelledby="kt">
+    <h2 id="kt">Karne</h2><div class="who">${m.t}${best != null && pct > best ? " · yeni rekor" : best != null ? ` · önceki en iyi %${best}` : ""}</div>
+    <div class="k-grid"><div><b>%${pct}</b><span>ilk denemede doğru</span></div><div><b>${S.bestStreak}</b><span>en uzun seri</span></div><div><b>${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}</b><span>süre</span></div></div>
+    ${missList.length ? `<div class="k-miss"><h3>Tekrar et (${missList.length})</h3><ul>${missList.map(([n, k]) => `<li>${esc(n)}${k > 1 ? `<span>${k} hata</span>` : ""}</li>`).join("")}</ul></div>` : `<p>Hepsini ilk denemede bildin.</p>`}
+    <div class="k-acts">${missList.length ? `<button class="btn go" id="kWrong">Sadece bunları çöz</button>` : ""}<button class="btn ${missList.length ? "" : "go"}" id="kAgain">Baştan başla</button><button class="btn" id="kStudy">Keşfet moduna geç</button></div></div>`;
+  $("karne").hidden = false; renderLegend();
+  const kw = $("kWrong");
+  if (kw) { kw.focus(); kw.onclick = () => { const ms = new Set(missList.map(x => x[0])); const its = S.items.filter(i => ms.has(i.name)); setup(); S.items = its; S.queue = shuffle(its); S.done = 0; next(); }; }
+  $("kAgain").onclick = setup;
+  $("kStudy").onclick = () => { mode = "study"; setup(); };
+  $("hud").innerHTML = "";
 }
 
-// ---------- study ----------
-function renderStudy(html){
- const P=document.getElementById('panel');
- const intro={il:'Bir ile tıkla: plaka ve bölgesini gör. Renkler bölgeleri gösterir.',bolge:'Renkler 7 coğrafi bölgeyi gösterir. Bir ile tıkla.',
-  urun:'Bir ürün seç; başlıca üretim illeri haritada boyanır.',akarsu:'Bir akarsuya tıkla ya da listeden seç.',gol:'Bir göle/baraja tıkla ya da listeden seç.'}[mod]||'Bir noktaya tıkla ya da listeden seç.';
- let body='';
- if(mod==='urun')body=`<select id="selP"><option value="">— ürün seç —</option>${PRODUCTS.map((p,i)=>`<option value="${i}">${p.name}</option>`).join('')}</select>`;
- else if(!['il','bolge'].includes(mod))body=`<ul class="list">${state.items.map(i=>`<li data-n="${i.name}">${i.name}</li>`).join('')}</ul>`;
- P.innerHTML=`<div class="q-label">Çalışma modu</div><div class="q-sub" style="margin:4px 0 8px">${intro}</div><div class="info" id="infoBox">${html||''}</div>${body}`;
- const sp=document.getElementById('selP');if(sp)sp.onchange=()=>studyProduct(sp.value);
- P.querySelectorAll('[data-n]').forEach(li=>li.onclick=()=>studyInfo(li.dataset.n));
- document.getElementById('wrongCard').style.display='none';
+/* ---------- KEŞFET ---------- */
+function study(){
+  S.named = null;
+  if (mod === "bolge") L.prov.selectAll("path").style("fill", d => REG_FILL[provRegion[d.properties.name]]);
+  const labels = [];
+  if (POINTSETS[mod] || mod === "gol") S.items.forEach(it => { const [x, y] = proj([it.lon, it.lat]); labels.push([it.name, x, y, mod === "gol"]); });
+  if (mod === "akarsu") GEO.rivers.forEach(r => {
+    const c = path.centroid(r); let best, bd = 1e12;
+    const cs = r.geometry.type === "LineString" ? r.geometry.coordinates : r.geometry.coordinates.flat();
+    cs.forEach(p => { const q = proj(p), dd = (q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2; if (dd < bd) { bd = dd; best = q; } });
+    labels.push([r.properties.name, best[0], best[1] + 16, true]);
+  });
+  labels.forEach(l => label(...l));
+  let body = "";
+  if (mod === "il") body = `<p class="hint">Bir ile tıkla: plakası, bölgesi ve o ilde öne çıkan ürün, maden, dağ ve göller.</p>`;
+  else if (mod === "bolge") body = `<p class="hint">Bir ile tıkla ya da renklere bak.</p><div class="reglegend">${Object.keys(REGIONS).map(r => `<span><i style="background:${REG_FILL[r]}"></i>${r} (${REGIONS[r].length})</span>`).join("")}</div>`;
+  else body = `<p class="hint">${mod === "urun" ? "Bir ürün seç; başlıca illeri boyanır. Bir ile tıklarsan o ilin ürünleri çıkar." : "Haritada bir işarete tıkla ya da listeden seç; harita oraya gider."}</p>
+    <select class="sel" id="jump" aria-label="Listeden seç"><option value="">Listeden seç (${S.items.length})</option>${S.items.map((it, i) => `<option value="${i}">${esc(it.name)}</option>`).join("")}</select>`;
+  $("hud").innerHTML = `<div class="hud-in"><div class="fis" id="fis"><h3>${MODS.find(m => m.id === mod).t}</h3><div class="sub">Keşfet modu: etiketler açık</div>${body}</div></div>`;
+  const j = $("jump"); if (j) j.onchange = () => { if (j.value === "") return; const it = S.items[+j.value]; mod === "urun" ? showProduct(it) : fisItem(it.name, true); };
 }
-function studyProduct(i){gProv.selectAll('path').classed('found',false);if(i==='')return;const p=PRODUCTS[i];
- gProv.selectAll('path').classed('found',d=>p.provs.includes(d.properties.name));
- document.getElementById('infoBox').innerHTML=`<h3>${p.name}</h3><b>${p.provs.join(', ')}</b><br>${p.note}`;}
-function studyInfoProv(name){
- if(mod==='urun'){const ps=PRODUCTS.filter(p=>p.provs.includes(name)).map(p=>p.name);
-  document.getElementById('infoBox').innerHTML=`<h3>${name}</h3>${ps.length?'Öne çıkan: '+ps.join(', '):'Bu listede öne çıkan ürünü yok.'}`;return}
- if(mod==='il'||mod==='bolge'){gProv.selectAll('path').classed('hl',d=>d.properties.name===name);
-  document.getElementById('infoBox').innerHTML=`<h3>${plate(name)} · ${name}</h3>${provRegion[name]} Bölgesi`}
+function crossRef(prov){
+  const f = provFeat[prov], tags = [];
+  PRODUCTS.filter(p => p.provs.includes(prov)).forEach(p => tags.push(p.name));
+  [[MINES,""],[MOUNTAINS,""],[PLAINS,""],[HERITAGE,""],[EXTRA_LAKES,""]].forEach(([arr]) => arr.forEach(p => { if (d3.geoContains(f, [p[2], p[1]])) tags.push(p[0]); }));
+  GEO.lakes.forEach(l => { if (d3.geoContains(f, [l.properties.cx, l.properties.cy])) tags.push(l.properties.name); });
+  return tags;
 }
-function studyInfo(name){const it=state.items.find(i=>i.name===name);if(!it)return;
- clearMarks();studyLabels(mod==='akarsu'?[]:(mod==='gol'?state.items.map(i=>i.lake?{name:i.name,lat:i.lake.properties.cy,lon:i.lake.properties.cx}:i):state.items));
- gPts.selectAll('g').filter(d=>d.name===name).attr('class','pt rev');
- gWater.selectAll('path').filter(d=>d.properties.name===name).classed('rev',true);
- gRiv.selectAll('g').filter(d=>d.properties.name===name).select('.river').classed('rev',true);
- document.getElementById('infoBox').innerHTML=`<h3>${name}</h3>${it.info||''}`;
- svg.call(zoom.transform,d3.zoomTransform(svg.node()));}
+function fis(prov){
+  if (mod === "urun") {
+    const ps = PRODUCTS.filter(p => p.provs.includes(prov));
+    L.prov.selectAll("path").classed("hl", d => d.properties.name === prov).classed("found", false);
+    return setFis(prov, `${plate(prov)} · ${provRegion[prov]} Bölgesi`, "", ps.length ? ps.map(p => p.name) : ["Bu listede öne çıkan ürünü yok"]);
+  }
+  L.prov.selectAll("path").classed("hl", d => d.properties.name === prov);
+  const tags = crossRef(prov);
+  setFis(`${plate(prov)} ${prov}`, `${provRegion[prov]} Bölgesi`, "", tags.length ? tags : ["Bu atlasta işaretli öğe yok"]);
+}
+function showProduct(p){
+  L.prov.selectAll("path").classed("hl", false).classed("found", d => p.provs.includes(d.properties.name));
+  flyTo(itemBounds(p), 3);
+  setFis(p.name, `${p.provs.length} il`, p.info, p.provs);
+}
+function fisItem(name, fly){
+  const it = S.items.find(i => i.name === name); if (!it) return;
+  clearMarks(); study();
+  L.sym.selectAll("g.sym").filter(d => d.name === name).each(function(d){ this.setAttribute("class", "sym rev" + (d.poly ? " ghost" : "")); });
+  L.water.selectAll("path").filter(d => d.properties.name === name).classed("rev", true);
+  L.riv.selectAll("g").filter(d => d.properties.name === name).select(".river").classed("rev", true);
+  let sub = "";
+  if (it.lon != null) { const p = provOf(it.lon, it.lat); if (p) sub = `${p} · ${provRegion[p]} Bölgesi`; }
+  if (fly) flyTo(itemBounds(it), mod === "akarsu" ? 4 : 6);
+  setFis(name, sub, it.info, []);
+}
+function setFis(title, sub, text, tags){
+  $("fis").innerHTML = `<h3>${esc(title)}</h3>${sub ? `<div class="sub">${esc(sub)}</div>` : ""}${text ? `<p>${esc(text)}</p>` : ""}${tags.length ? `<div class="tags">${tags.map(t => `<span>${esc(t)}</span>`).join("")}</div>` : ""}`;
+}
 
-// ---------- UI ----------
-document.getElementById('mods').innerHTML=MODS.map(m=>`<button class="mod" data-id="${m.id}">${m.t}<small>${m.s}</small></button>`).join('');
-document.querySelectorAll('.mod').forEach(b=>b.onclick=()=>{mod=b.dataset.id;setup()});
-document.getElementById('mStudy').onclick=()=>{mode='study';setup()};
-document.getElementById('mTest').onclick=()=>{mode='test';setup()};
-draw();setup();
-window.addEventListener('resize',()=>{size();draw();setup()});
+/* ---------- klavye, açılış ---------- */
+addEventListener("keydown", e => {
+  if (e.key === "Enter" && mode === "test" && S.revealed && document.activeElement?.id !== "bNext") { e.preventDefault(); next(); }
+  if (e.key === "Escape" && !$("karne").hidden) setup();
+});
+fit(); drawBase(); setup(); scaleBar(d3.zoomIdentity);
+let rt; addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { const keepMode = mode; fit(); drawBase(); mode = keepMode; setup(); scaleBar(d3.zoomIdentity); }, 200); });
+}
