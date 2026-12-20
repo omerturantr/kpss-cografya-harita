@@ -41,7 +41,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .on-l .lake{cursor:pointer}.on-l .lake:hover{fill:var(--red)}
 .lake.ok{fill:var(--ok)}.lake.miss{fill:var(--red)}.lake.rev{fill:var(--hl)}
 .sym{cursor:pointer}
-.sym .s{fill:var(--red);stroke:#fff;stroke-width:1.4;vector-effect:non-scaling-stroke;transition:fill .15s}
+.sym .s{fill:var(--c,var(--red));stroke:#fff;stroke-width:1.4;vector-effect:non-scaling-stroke;transition:fill .15s}
 .sym .halo{fill:transparent}
 .sym:hover .s{fill:var(--ink)}
 .sym.ok .s{fill:var(--ok)}.sym.miss .s{fill:#7d1d18}.sym.rev .s{fill:var(--hl);stroke:var(--ink)}
@@ -190,3 +190,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .regsel{display:flex;align-items:center;gap:8px;font:600 15px var(--cond);margin-left:auto}
 .regsel .sel{min-height:42px}
 @media (max-width:900px){.regsel{margin-left:0;width:100%}.regsel .sel{flex:1}}
+
+/* dağ tipi anahtarı */
+.dagkey{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:6px;font:600 15px var(--cond);color:var(--ink2)}
+.dagkey span{display:flex;align-items:center;gap:6px}

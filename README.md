@@ -17,7 +17,7 @@ KPSS coğrafyasına hazırlananlar için okul atlası görünümünde bir **dils
 | | Hayvancılık | Koyun, kıl keçisi, tiftik keçisi, sığır, manda, kümes, ipek böceği, arıcılık: 2023 ilk 4 il |
 | | Madenler | 24 maden ve yataklarının bulunduğu iller (ilçe ayrıntısıyla) |
 | | Enerji kaynakları | Taş kömürü, linyit, petrol, doğal gaz, rüzgâr, jeotermal, nükleer, biyogaz |
-| Fiziki coğrafya | Dağlar | Kıvrım, kırık ve volkanik dağlar, yükseklikleriyle |
+| Fiziki coğrafya | Dağlar | 53 dağ; kıvrım, kırık ve volkanik dağlar ayrı simgelerle |
 | | Göller ve barajlar | 51 göl ve baraj, kitaptaki oluşum tipleriyle |
 | | Akarsular | 26 akarsu, döküldüğü yer, kolları ve barajları |
 | | Ovalar | 39 ova: delta, karstik, tektonik ve volkanik |

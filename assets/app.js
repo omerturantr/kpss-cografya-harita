@@ -10,6 +10,12 @@ const SYM = {
   plato: "M-7.5,-3.5H7.5V3.5H-7.5Z",
   sinir: "M-7.5,7V-8H-3.5V7ZM3.5,7V-8H7.5V7ZM-3.5,-6H3.5V-2H-3.5Z"
 };
+const DAG = {
+  volkan: {d:"M-8.5,6.5L-2.8,-6H2.8L8.5,6.5Z", c:"#c42b23", n:"Volkanik dağ"},
+  kirik:  {d:"M-9,6.5V0.5H-4.5V-6.5H4.5V0.5H9V6.5Z", c:"#3f5f86", n:"Kırık dağ"},
+  kivrim: {d:"M-9.5,6.5Q-7,-8 -2.5,1.5Q0.5,-9.5 4.5,0.5Q7,-5 9.5,6.5Z", c:"#7a5230", n:"Kıvrım dağ"}
+};
+const dagKey = () => `<div class="dagkey">${Object.values(DAG).map(t => `<span><svg viewBox="-11 -10 22 19" width="22" height="19" aria-hidden="true"><path d="${t.d}" fill="${t.c}" stroke="#fff" stroke-width="1.2"/></svg>${t.n}</span>`).join("")}</div>`;
 const KEY = {
   il: '<rect x="3" y="5" width="22" height="16" fill="#e6e9cf" stroke="#2b2a1f"/><path d="M14 5v16M3 13h11" stroke="#8a8b62"/>',
   bolge: '<rect x="3" y="5" width="11" height="16" fill="#9cb7d6" stroke="#2b2a1f"/><rect x="14" y="5" width="11" height="16" fill="#e3cf82" stroke="#2b2a1f"/>',
@@ -189,6 +195,7 @@ function items(){
   if (mod === "il" && region) return REGIONS[region].map(name => ({name}));
   if (mod === "il" || mod === "bolge") return GEO.provinces.map(f => ({name: f.properties.name}));
   if (isSet(mod)) return SETS[mod].map(p => ({name: p.name, provs: p.provs, info: p.note}));
+  if (mod === "dag") return MOUNTAINS.map(p => ({name: p[0], lat: p[1], lon: p[2], t: p[4], info: `${DAG[p[4]].n} · ${p[3]}`}));
   if (POINTSETS[mod]) return POINTSETS[mod].map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]}));
   if (mod === "gol") return GEO.lakes.map(l => ({name: l.properties.name, lat: l.properties.cy, lon: l.properties.cx, info: LAKE_INFO[l.properties.name] || "", poly: true}))
     .concat(EXTRA_LAKES.map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]})));
@@ -223,7 +230,7 @@ function setup(){
   L.prov.classed("pick", pickProv);
   L.prov.selectAll("path").attr("class","prov").style("fill", null);
   const provMode = ["il","bolge","sinir"].includes(mod) || isSet(mod);
-  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : .75).style("display", provMode ? "none" : null);
+  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : ["dag","ova","plato"].includes(mod) ? .4 : .75).style("display", provMode ? "none" : null);
   L.water.style("opacity", provMode ? .6 : null);
   const inReg = d => !(mod === "il" && region) || REGIONS[region].includes(d.properties.name);
   L.prov.classed("regmode", mod === "il" && !!region);
@@ -257,7 +264,7 @@ function drawSymbols(){
    .classed("ghost", d => !!d.poly)
    .on("click", (e, d) => { e.stopPropagation(); onPick(d.name, e); })
    .on("mousemove", (e, d) => { if (canName(d.name)) tip(e, d.name); }).on("mouseleave", untip);
-  g.select(".s").attr("d", SYM[mod]).style("fill", mod === "gol" ? "#3f88b5" : null);
+  g.select(".s").attr("d", d => mod === "dag" ? DAG[d.t].d : SYM[mod]).style("--c", d => mod === "dag" ? DAG[d.t].c : mod === "gol" ? "#3f88b5" : null).style("fill", null);
   g.attr("class", d => "sym" + (d.poly ? " ghost" : ""));
   rescale();
 }
@@ -289,7 +296,7 @@ function hud(fb = "", cls = ""){
     ? `<button class="btn go" id="bNext">Sonraki soru</button><span class="kbd">Enter ile geç</span>`
     : `<button class="btn" id="bShow">Cevabı göster</button><button class="btn" id="bSkip">Atla</button><button class="btn" id="bRe">Baştan başla</button>${regionPicker()}`;
   $("hud").innerHTML = `<div class="prog"><i style="width:${pct}%"></i></div><div class="hud-in">
-    <div><div class="ask">${ask}${tail ? " · " + tail : ""}</div><div class="q">${q}</div></div>
+    <div><div class="ask">${ask}${tail ? " · " + tail : ""}</div><div class="q">${q}</div>${mod === "dag" ? dagKey() : ""}</div>
     <div class="meters"><div class="meter streak"><b>${S.streak}</b><span>seri</span></div><div class="meter"><b>${S.score}</b><span>doğru</span></div><div class="meter"><b>${S.done}/${total}</b><span>soru</span></div></div>
     ${regs}<div class="fb ${cls}">${fb}</div><div class="acts">${acts}</div></div>`;
   document.querySelectorAll(".regs button").forEach(b => { b.onclick = () => onRegion(b.dataset.r, b); if (S.wrongRegs?.has(b.dataset.r)) b.classList.add("wrong"); });
@@ -424,7 +431,7 @@ function study(){
   let body = "";
   if (mod === "il") body = `<p class="hint">Bir ile tıkla: plakası, bölgesi ve o ildeki ürün, maden, dağ ve göller.</p>${regionPicker()}`;
   else if (mod === "bolge") body = `<p class="hint">Bir ile tıkla ya da renklere bak.</p><div class="reglegend">${Object.keys(REGIONS).map(r => `<span><i style="background:${REG_FILL[r]}"></i>${r} (${REGIONS[r].length})</span>`).join("")}</div>`;
-  else body = `<p class="hint">${isSet(mod) ? "Listeden seç; illeri haritada boyanır. Bir ile tıklarsan o ile ait kayıtlar çıkar." : "Haritada bir işarete tıkla ya da listeden seç; harita oraya gider."}</p>
+  else body = `${mod === "dag" ? dagKey() : ""}<p class="hint">${isSet(mod) ? "Listeden seç; illeri haritada boyanır. Bir ile tıklarsan o ile ait kayıtlar çıkar." : "Haritada bir işarete tıkla ya da listeden seç; harita oraya gider."}</p>
     <select class="sel" id="jump" aria-label="Listeden seç"><option value="">Listeden seç (${S.items.length})</option>${S.items.map((it, i) => `<option value="${i}">${esc(it.name)}</option>`).join("")}</select>`;
   $("hud").innerHTML = `<div class="hud-in"><div class="fis" id="fis"><h3>${MODS.find(m => m.id === mod).t}</h3><div class="sub">Keşfet modu: etiketler açık</div>${body}</div></div>`;
   bindRegion();
