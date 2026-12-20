@@ -15,13 +15,13 @@ const FIRSTS = [
   ["Kenevir","Samsun"],["Fındık","Ordu"],["Çay","Rize"]
 ].map(([name, p]) => ({name, provs:[p], note:`Türkiye'de en çok ${p} ilinde üretilir.`}));
 
-// Hayvancılık: 2023 yılı ilk 4 il (sırayla)
+// Hayvancılık: ilk 4 il. Koyun, sığır, manda: TÜİK 2025 (MEDAS il düzeyi); diğerleri kitap (2023)
 const LIVESTOCK = [
   {name:"Koyun", provs:["Van","Konya","Şanlıurfa","Diyarbakır"], note:"1. Van, 2. Konya, 3. Şanlıurfa, 4. Diyarbakır. Doğal koşulların uygunluğu nedeniyle en çok beslenen hayvandır."},
   {name:"Kıl keçisi", provs:["Mersin","Antalya","Şırnak","Siirt"], note:"1. Mersin, 2. Antalya, 3. Şırnak, 4. Siirt. Dağlık ve engebeli alanlara kolay uyum sağlar."},
   {name:"Tiftik keçisi (Ankara keçisi)", provs:["Ankara","Siirt","Mardin","Eskişehir"], note:"1. Ankara, 2. Siirt, 3. Mardin, 4. Eskişehir. Tüyünden moher yünü elde edilir."},
-  {name:"Sığır", provs:["Konya","Erzurum","İzmir","Kars"], note:"1. Konya, 2. Erzurum, 3. İzmir, 4. Kars."},
-  {name:"Manda", provs:["Samsun","Diyarbakır","İstanbul","Tokat"], note:"1. Samsun, 2. Diyarbakır, 3. İstanbul, 4. Tokat. Sulak alan ister."},
+  {name:"Sığır", provs:["Konya","İzmir","Erzurum","Ankara"], note:"TÜİK 2025: 1. Konya, 2. İzmir, 3. Erzurum, 4. Ankara."},
+  {name:"Manda", provs:["Samsun","Diyarbakır","İstanbul","Kayseri"], note:"TÜİK 2025: 1. Samsun, 2. Diyarbakır, 3. İstanbul, 4. Kayseri. Sulak alan ister."},
   {name:"Kümes hayvancılığı", provs:["Manisa","Balıkesir","Bolu","Sakarya"], note:"1. Manisa, 2. Balıkesir, 3. Bolu, 4. Sakarya. Tüketici nüfusun fazla olduğu büyükşehirlerin çevresinde gelişmiştir."},
   {name:"İpek böcekçiliği", provs:["Diyarbakır","Antalya","Batman","Ankara"], note:"1. Diyarbakır, 2. Antalya, 3. Batman, 4. Ankara. Suni ipek üretimi nedeniyle eski önemini kaybetmiştir."},
   {name:"Arıcılık", provs:["Ordu","Adana","Muğla","Mersin"], note:"1. Ordu, 2. Adana, 3. Muğla, 4. Mersin. İklimden en fazla etkilenen hayvancılık faaliyetidir."}
