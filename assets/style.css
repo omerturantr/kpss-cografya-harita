@@ -179,3 +179,14 @@ button{font:inherit;color:inherit;cursor:pointer}
 .legend li button{padding:5px 18px}
 .legend .t{font-size:17px}
 @media (max-width:900px){.legend li.grp{display:none}}
+
+/* il seçimi: sade görünüm */
+.prov{stroke:#6d6c4c;stroke-width:.8}
+.prov.hov{stroke:var(--ink);stroke-width:2.4}
+.pick .prov:hover{fill:#d6e0a8}
+.prov.dim{fill:#dde1c9;stroke:#bdbe9f}
+.regmode .prov:not(.dim){fill:#fbf8e3}
+.regmode .prov.found{fill:#8fc69a}.regmode .prov.miss{fill:#e79a8f}.regmode .prov.rev{fill:var(--hl)}.regmode.pick .prov:not(.dim):hover{fill:#e4ecb6}
+.regsel{display:flex;align-items:center;gap:8px;font:600 15px var(--cond);margin-left:auto}
+.regsel .sel{min-height:42px}
+@media (max-width:900px){.regsel{margin-left:0;width:100%}.regsel .sel{flex:1}}

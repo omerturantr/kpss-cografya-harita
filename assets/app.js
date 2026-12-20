@@ -102,8 +102,9 @@ function drawBase(){
     .attr("transform", d => `translate(${proj([d[1], d[2]])}) rotate(${d[3]})`);
   L.prov.selectAll("path").data(GEO.provinces).join("path").attr("class","prov").attr("d",path)
     .on("click", (e, d) => onProv(d.properties.name, e))
+    .on("mouseenter", function(){ if (L.prov.classed("pick")) d3.select(this).raise().classed("hov", true); })
     .on("mousemove", (e, d) => { if (canName(d.properties.name)) tip(e, `${plate(d.properties.name)} ${d.properties.name}`); })
-    .on("mouseleave", untip);
+    .on("mouseleave", function(){ d3.select(this).classed("hov", false); untip(); });
   L.coast.selectAll("path").data([BASE.outline]).join("path").attr("class","coast").attr("d",path);
   L.plbl.selectAll("text").data(GEO.provinces).join("text").attr("class","plbl").attr("text-anchor","middle")
     .attr("x", d => proj([d.properties.cx, d.properties.cy])[0]).attr("y", d => proj([d.properties.cx, d.properties.cy])[1] + 3)
@@ -146,15 +147,19 @@ function scaleBar(t){
   $("scaleBar").style.width = Math.round(nice / kmPer100 * 100) + "px";
   $("scaleTxt").textContent = nice + " km";
 }
-function flyTo(b, maxK = 7){
+function flyTo(b, maxK = 7, fill = 0.55){
   const [[x0, y0], [x1, y1]] = b;
   const avail = mobile() ? [W, H - 320] : [W - 420, H - 240];
   const ox = mobile() ? 0 : 174, oy = mobile() ? -110 : -80;
-  const k = Math.max(1, Math.min(maxK, 0.55 / Math.max((x1 - x0) / avail[0], (y1 - y0) / avail[1])));
+  const k = Math.max(1, Math.min(maxK, fill / Math.max((x1 - x0) / avail[0], (y1 - y0) / avail[1])));
   const t = d3.zoomIdentity.translate(W / 2 + ox, H / 2 + oy).scale(k).translate(-(x0 + x1) / 2, -(y0 + y1) / 2);
   svg.transition().duration(matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 850).call(zoom.transform, t);
 }
-function home(){ svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity); }
+function home(){
+  if (mod === "il" && region) return flyTo(regionBounds(), 6, .9);
+  svg.transition().duration(600).call(zoom.transform, d3.zoomIdentity);
+}
+const regionBounds = () => path.bounds({type:"FeatureCollection", features: REGIONS[region].map(p => provFeat[p])});
 $("zin").onclick = () => svg.transition().call(zoom.scaleBy, 1.6);
 $("zout").onclick = () => svg.transition().call(zoom.scaleBy, 1 / 1.6);
 $("zreset").onclick = home;
@@ -176,8 +181,9 @@ function ping(x, y){
 }
 
 /* ---------- durum ---------- */
-let mod = "il", mode = "test", S = {};
+let mod = "il", mode = "test", S = {}, region = null;
 function items(){
+  if (mod === "il" && region) return REGIONS[region].map(name => ({name}));
   if (mod === "il" || mod === "bolge") return GEO.provinces.map(f => ({name: f.properties.name}));
   if (isSet(mod)) return SETS[mod].map(p => ({name: p.name, provs: p.provs, info: p.note}));
   if (POINTSETS[mod]) return POINTSETS[mod].map(p => ({name: p[0], lat: p[1], lon: p[2], info: p[3]}));
@@ -213,14 +219,25 @@ function setup(){
   const pickProv = ["il","bolge"].includes(mod) || isSet(mod) || mode === "study";
   L.prov.classed("pick", pickProv);
   L.prov.selectAll("path").attr("class","prov").style("fill", null);
-  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : .75);
+  const provMode = ["il","bolge"].includes(mod) || isSet(mod);
+  L.riv.classed("on-r", mod === "akarsu"); L.riv.style("opacity", mod === "akarsu" ? 1 : .75).style("display", provMode ? "none" : null);
+  L.water.style("opacity", provMode ? .6 : null);
+  const inReg = d => !(mod === "il" && region) || REGIONS[region].includes(d.properties.name);
+  L.prov.classed("regmode", mod === "il" && !!region);
+  L.prov.selectAll("path").classed("dim", d => !inReg(d)).style("pointer-events", d => inReg(d) ? null : "none");
   L.riv.selectAll(".rhit").style("pointer-events", mod === "akarsu" ? "stroke" : "none");
   L.water.classed("on-l", mod === "gol"); L.water.selectAll("path").style("pointer-events", mod === "gol" ? "all" : "none");
   L.plbl.style("display", (mode === "study" && (["il","bolge"].includes(mod) || isSet(mod))) ? null : "none");
   drawSymbols(); L.lbl.selectAll("*").remove(); L.fx.selectAll("*").remove();
   if (mode === "study") study(); else { S.queue = shuffle(S.items); next(); }
   S.zoomed = false; svg.call(zoom.transform, d3.zoomIdentity);
+  if (mod === "il" && region) flyTo(regionBounds(), 6, .9);
 }
+function regionPicker(){
+  if (mod !== "il") return "";
+  return `<label class="regsel">Bölge <select id="regSel" class="sel"><option value="">Tüm Türkiye (81)</option>${Object.keys(REGIONS).map(r => `<option value="${r}"${r === region ? " selected" : ""}>${r} (${REGIONS[r].length})</option>`).join("")}</select></label>`;
+}
+function bindRegion(){ const r = $("regSel"); if (r) r.onchange = () => { region = r.value || null; setup(); }; }
 
 function drawSymbols(){
   let pts = [];
@@ -266,7 +283,7 @@ function hud(fb = "", cls = ""){
   const regs = mod === "bolge" ? `<div class="regs">${Object.keys(REGIONS).map(r => `<button data-r="${r}"><i style="background:${REG_FILL[r]}"></i>${r}</button>`).join("")}</div>` : "";
   const acts = S.revealed
     ? `<button class="btn go" id="bNext">Sonraki soru</button><span class="kbd">Enter ile geç</span>`
-    : `<button class="btn" id="bShow">Cevabı göster</button><button class="btn" id="bSkip">Atla</button><button class="btn" id="bRe">Baştan başla</button>`;
+    : `<button class="btn" id="bShow">Cevabı göster</button><button class="btn" id="bSkip">Atla</button><button class="btn" id="bRe">Baştan başla</button>${regionPicker()}`;
   $("hud").innerHTML = `<div class="prog"><i style="width:${pct}%"></i></div><div class="hud-in">
     <div><div class="ask">${ask}${tail ? " · " + tail : ""}</div><div class="q">${q}</div></div>
     <div class="meters"><div class="meter streak"><b>${S.streak}</b><span>seri</span></div><div class="meter"><b>${S.score}</b><span>doğru</span></div><div class="meter"><b>${S.done}/${total}</b><span>soru</span></div></div>
@@ -276,6 +293,7 @@ function hud(fb = "", cls = ""){
   const bs = $("bShow"); if (bs) bs.onclick = reveal;
   const bk = $("bSkip"); if (bk) bk.onclick = () => { addMiss(c.name); S.streak = 0; S.done++; next(); };
   const br = $("bRe"); if (br) br.onclick = setup;
+  bindRegion();
 }
 function addMiss(n){ S.misses[n] = (S.misses[n] || 0) + 1; }
 function correct(msg, x, y){
@@ -400,11 +418,12 @@ function study(){
   });
   labels.forEach(l => label(...l));
   let body = "";
-  if (mod === "il") body = `<p class="hint">Bir ile tıkla: plakası, bölgesi ve o ilde öne çıkan ürün, maden, dağ ve göller.</p>`;
+  if (mod === "il") body = `<p class="hint">Bir ile tıkla: plakası, bölgesi ve o ildeki ürün, maden, dağ ve göller.</p>${regionPicker()}`;
   else if (mod === "bolge") body = `<p class="hint">Bir ile tıkla ya da renklere bak.</p><div class="reglegend">${Object.keys(REGIONS).map(r => `<span><i style="background:${REG_FILL[r]}"></i>${r} (${REGIONS[r].length})</span>`).join("")}</div>`;
   else body = `<p class="hint">${isSet(mod) ? "Listeden seç; illeri haritada boyanır. Bir ile tıklarsan o ile ait kayıtlar çıkar." : "Haritada bir işarete tıkla ya da listeden seç; harita oraya gider."}</p>
     <select class="sel" id="jump" aria-label="Listeden seç"><option value="">Listeden seç (${S.items.length})</option>${S.items.map((it, i) => `<option value="${i}">${esc(it.name)}</option>`).join("")}</select>`;
   $("hud").innerHTML = `<div class="hud-in"><div class="fis" id="fis"><h3>${MODS.find(m => m.id === mod).t}</h3><div class="sub">Keşfet modu: etiketler açık</div>${body}</div></div>`;
+  bindRegion();
   const j = $("jump"); if (j) j.onchange = () => { if (j.value === "") return; const it = S.items[+j.value]; isSet(mod) ? showProduct(it) : fisItem(it.name, true); };
 }
 function crossRef(prov){
