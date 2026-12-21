@@ -254,7 +254,7 @@ function setup(){
   L.riv.selectAll(".rhit").style("pointer-events", mod === "akarsu" ? "stroke" : "none");
   L.water.classed("on-l", mod === "gol"); L.water.selectAll("path").style("pointer-events", mod === "gol" ? "all" : "none");
   L.plbl.selectAll("text").style("display", null);
-  L.plbl.style("display", (POINTSETS[mod] || ["gol","akarsu"].includes(mod) || (mode === "study" && (mod === "bolge" || isSet(mod)))) ? null : "none");
+  L.plbl.style("display", (POINTSETS[mod] || isSet(mod) || ["gol","akarsu"].includes(mod) || (mode === "study" && mod === "bolge")) ? null : "none");
   drawSymbols(); L.lbl.selectAll("*").remove(); L.fx.selectAll("*").remove();
   if (mode === "study") study(); else { S.queue = shuffle(S.items); next(); }
   S.zoomed = false; svg.call(zoom.transform, d3.zoomIdentity);
